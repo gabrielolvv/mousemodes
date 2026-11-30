@@ -129,13 +129,39 @@ namespace MouseModes.Tests
         }
 
         [Fact]
-        public void SeparatorNeverMatchesTheDecimalComma()
+        public void SeparatorIsTheRegionsEvenWhenItIsAlsoTheDecimalComma()
         {
+            // O Excel abre o CSV pelo separador de lista do Windows: trocar por outro deslocaria as colunas. Os números
+            // com vírgula vão entre aspas, e o Excel os lê inteiros.
             var odd = (CultureInfo)CultureInfo.GetCultureInfo("pt-BR").Clone();
             odd.TextInfo.ListSeparator = ",";
-            Assert.Equal(";", MatchCsv.Separator(odd));
-            odd.TextInfo.ListSeparator = " "; // em branco: a vírgula, que aqui é a decimal, então o ponto e vírgula
-            Assert.Equal(";", MatchCsv.Separator(odd));
+            Assert.Equal(",", MatchCsv.Separator(odd));
+            string[] lines = Lines(MatchCsv.Build(new[] { Full(new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc)) }, odd));
+            Assert.Contains(",cs2,\"32,5\",144,", lines[1]);
+            Assert.Contains("\"0,1% low\"", lines[0]); // o cabeçalho com vírgula também
+            odd.TextInfo.ListSeparator = " "; // em branco: vírgula
+            Assert.Equal(",", MatchCsv.Separator(odd));
+        }
+
+        [Fact]
+        public void FailedSaveKeepsTheOldFileAndLeavesNoTmp()
+        {
+            using (var temp = new TempFolder())
+            {
+                string path = temp.File("partidas.csv");
+                File.WriteAllText(path, "antigo");
+                var r = Full(new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc));
+                // Como o Excel com o arquivo aberto: ninguém mais pode trocá-lo.
+                using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    Assert.ThrowsAny<IOException>(() => MatchCsv.Save(path, new[] { r }, Brazil));
+                Assert.Equal("antigo", File.ReadAllText(path));
+                Assert.False(File.Exists(path + ".tmp"), "sobrou o .tmp");
+
+                // Solto, grava normalmente por cima.
+                MatchCsv.Save(path, new[] { r }, Brazil);
+                Assert.Contains("cs2", File.ReadAllText(path));
+                Assert.False(File.Exists(path + ".tmp"));
+            }
         }
 
         [Fact]

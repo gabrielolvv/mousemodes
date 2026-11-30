@@ -56,11 +56,12 @@ namespace MouseModes.Tests
             Assert.Equal(48, report.LimitedSeconds);
             Assert.Equal(62, report.LowestLimit);
             Assert.Equal(4, report.All.Count);
-            Assert.Equal(new[] { 60.0, 150.0, 300.0 }, report.Worst.ConvertAll(w => w.At).ToArray());
+            // Cada trecho começa onde a primeira leitura freada começou a medir (3 s antes dela).
+            Assert.Equal(new[] { 57.0, 147.0, 297.0 }, report.Worst.ConvertAll(w => w.At).ToArray());
             Assert.Equal(30, report.Worst[0].Seconds);
             Assert.True(report.Worst[2].OnBattery);
             Assert.Contains("Uma parte foi na bateria", report.VerdictText()); // 9 s de 48: o resto foi calor ou energia
-            Assert.Equal("aos 1 min · 30 s a até 62% da velocidade", CpuSpeedReport.Describe(report.Worst[0]));
+            Assert.Equal("aos 0 min · 30 s a até 62% da velocidade", CpuSpeedReport.Describe(report.Worst[0]));
             Assert.Contains("freado 48 s (até 62%)", report.Summary());
         }
 
@@ -78,7 +79,7 @@ namespace MouseModes.Tests
         {
             CpuSpeedReport battery = CpuSpeedStats.Analyze(Match(100, 60.0, 10, 62f, true));
             Assert.StartsWith("O freio foi na bateria", battery.VerdictText());
-            Assert.Equal("aos 1 min · 30 s a até 62% da velocidade (na bateria)", CpuSpeedReport.Describe(battery.Worst[0]));
+            Assert.Equal("aos 0 min · 30 s a até 62% da velocidade (na bateria)", CpuSpeedReport.Describe(battery.Worst[0]));
             CpuSpeedReport heat = CpuSpeedStats.Analyze(Match(200, 0.0, 60, 70f, false));
             Assert.DoesNotContain("bateria", heat.VerdictText());
             Assert.Equal("aos 0 min · 3 min a até 70% da velocidade", CpuSpeedReport.Describe(heat.Worst[0]));
@@ -102,7 +103,10 @@ namespace MouseModes.Tests
 
             Assert.Equal(24, report.MeasuredSeconds, 6);
             Assert.Equal(8, report.LimitedSeconds, 6);
-            Assert.Equal(8, Assert.Single(report.All).Seconds, 6);
+            CpuSlowdown only = Assert.Single(report.All);
+            Assert.Equal(8, only.Seconds, 6);
+            // A 1ª leitura freada (i = 4) é a de 9 s e mede 1 s: o freio começou aos 8 s e vai até 16 s.
+            Assert.Equal(8, only.At, 6);
         }
 
         [Fact]
@@ -170,10 +174,12 @@ namespace MouseModes.Tests
         [Fact]
         public void During_CoversTheSlowdownWithOneReadingOfMargin()
         {
-            List<CpuSlowdown> slow = CpuSpeedStats.Analyze(Match(100, 60.0, 10, 62f, false)).All; // 60 s a 90 s
-            Assert.NotNull(CpuSpeedStats.During(slow, 58));
-            Assert.NotNull(CpuSpeedStats.During(slow, 92));
+            // Leituras freadas de 60 s a 87 s, cada uma medindo os 3 s anteriores: freio de 57 s a 87 s.
+            List<CpuSlowdown> slow = CpuSpeedStats.Analyze(Match(100, 60.0, 10, 62f, false)).All;
+            Assert.NotNull(CpuSpeedStats.During(slow, 55));
+            Assert.NotNull(CpuSpeedStats.During(slow, 89));
             Assert.Null(CpuSpeedStats.During(slow, 50));
+            Assert.Null(CpuSpeedStats.During(slow, 92));
             Assert.Null(CpuSpeedStats.During(null, 60));
         }
 

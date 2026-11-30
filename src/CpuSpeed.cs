@@ -155,7 +155,8 @@ namespace MouseModes
                 if (speed.Value < lowest) lowest = speed.Value;
                 if (open == null)
                 {
-                    open = new CpuSlowdown { At = s.At, LowestLimit = speed.Value, OnBattery = s.OnBattery };
+                    // A leitura mede o intervalo desde a anterior: o trecho começou quando esse intervalo começou.
+                    open = new CpuSlowdown { At = Math.Max(0, s.At - span), LowestLimit = speed.Value, OnBattery = s.OnBattery };
                     all.Add(open);
                 }
                 open.Seconds += span;

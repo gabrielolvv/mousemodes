@@ -140,6 +140,9 @@ namespace MouseModes
         /// </summary>
         internal void Fill(List<MatchRecord> newestFirst)
         {
+            // A partida selecionada continua selecionada (uma partida nova chegando com a janela aberta não troca a
+            // seleção por baixo do Abrir). O histórico é relido do disco: a mesma partida é o mesmo arquivo.
+            MatchRecord selected = list.SelectedIndex >= 0 && list.SelectedIndex < records.Count ? records[list.SelectedIndex] : null;
             all = newestFirst ?? new List<MatchRecord>();
             if (gameFilter != null && !all.Exists(r => SameGame(r.Game, gameFilter))) gameFilter = null;
             records = Filter(all, gameFilter);
@@ -151,7 +154,7 @@ namespace MouseModes
             list.Items.Clear();
             foreach (MatchRecord r in records) list.Items.Add(r);
             list.EndUpdate();
-            if (records.Count > 0) list.SelectedIndex = 0;
+            if (records.Count > 0) list.SelectedIndex = Math.Max(0, IndexOf(records, selected));
             open.Enabled = list.SelectedIndex >= 0; // esvaziar a lista nem sempre avisa a troca de seleção
             open.Invalidate();
             clear.Enabled = all.Count > 0;
@@ -243,6 +246,17 @@ namespace MouseModes
         {
             if (newestFirst == null) return new List<MatchRecord>();
             return game == null ? new List<MatchRecord>(newestFirst) : newestFirst.FindAll(r => SameGame(r.Game, game));
+        }
+
+        /// <summary>Onde está a partida na lista (-1 se não está): pelo arquivo; sem arquivo, pelo fim e pelo jogo.</summary>
+        internal static int IndexOf(List<MatchRecord> list, MatchRecord record)
+        {
+            if (record == null) return -1;
+            int same = list.IndexOf(record);
+            if (same >= 0) return same;
+            return list.FindIndex(r => record.FilePath != null
+                ? string.Equals(r.FilePath, record.FilePath, StringComparison.OrdinalIgnoreCase)
+                : r.FilePath == null && r.Ended == record.Ended && SameGame(r.Game, record.Game));
         }
 
         private static bool SameGame(string a, string b)
