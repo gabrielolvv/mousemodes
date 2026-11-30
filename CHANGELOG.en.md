@@ -4,6 +4,17 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Guided first setup:** on a new install, the first time the window opens a short walkthrough shows up. It explains
+  the two modes, sets the Performance mouse (speed, acceleration and DPI, with a button to measure it), turns on
+  automatic switching with the installed games the app finds, and picks the hotkey, start with Windows and notices.
+  Nothing changes before Finish, and Skip leaves everything as it is. Updating does not show it; it can be opened again
+  in Settings → General.
+- **Switches from the keyboard:** on/off switches now flip with the space bar.
+
 ## 1.21.0
 
 ### New

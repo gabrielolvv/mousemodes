@@ -48,6 +48,11 @@ namespace MouseModes
         public event Action Saving;
         public event Action DiagnosticsRequested;
         public event Action RestoreDefaultsRequested;
+        /// <summary>"Refazer a configuração guiada": a janela já fechou (sem salvar) quando isto dispara.</summary>
+        public event Action SetupRequested;
+
+        /// <summary>Pergunta antes de fechar para abrir o assistente. Os testes trocam a pergunta.</summary>
+        internal Func<bool> ConfirmSetup;
 
         public SettingsForm(AppConfig cfg) : base(L.T("Configurações", "Settings"), false)
         {
@@ -167,6 +172,8 @@ namespace MouseModes
             ShowFramePermission();
 
             var maintenance = SettingsLayout.Header(L.T("Manutenção", "Maintenance"));
+            var redoSetup = new NeonButton { Text = L.T("Refazer a configuração guiada", "Run the guided setup again"), Glyph = GlyphKind.Sliders, Location = new Point(SettingsGroup.Inset, 12), Size = new Size(inner, 36), AccentA = a, AccentB = b };
+            redoSetup.Click += (s, e) => RequestSetup();
             const int toolW = (inner - 16) / 3;
             var diag = new NeonButton { Text = L.T("Diagnóstico", "Diagnostics"), Location = new Point(SettingsGroup.Inset, 12), Size = new Size(toolW, 36), AccentA = a, AccentB = b };
             diag.Click += (s, e) => { if (DiagnosticsRequested != null) DiagnosticsRequested(); };
@@ -187,6 +194,7 @@ namespace MouseModes
             y = SettingsLayout.Place(generalPanel, y, hotkeyLabel, SettingsLayout.Group(SettingsLayout.Cell(60, hotkeyHost, hotkeyDefault)));
             y = SettingsLayout.Place(generalPanel, y, framesLabel, SettingsLayout.Group(SettingsLayout.Cell(framesH, framesStatus, framesButton)));
             y = SettingsLayout.Place(generalPanel, y, maintenance, SettingsLayout.Group(
+                SettingsLayout.Cell(60, redoSetup),
                 SettingsLayout.Cell(60, diag, export, import),
                 SettingsLayout.Cell(restoreNote.Bottom + 12, restore, restoreNote)));
             SettingsLayout.FinishPage(generalPanel, y);
@@ -450,6 +458,24 @@ namespace MouseModes
             if (RestoreDefaultsRequested != null) RestoreDefaultsRequested();
         }
 
+        /// <summary>
+        /// Fecha esta janela sem salvar e pede o assistente. Ela edita o config de verdade só no Salvar, com o que as
+        /// páginas leram ao abrir: aberta junto com o assistente, um Salvar depois dele gravaria por cima as escolhas
+        /// dele (a lista de jogos inteira, o atalho...). Por isso fecha antes, com a mesma pergunta do Restaurar.
+        /// </summary>
+        internal void RequestSetup()
+        {
+            bool yes = ConfirmSetup != null ? ConfirmSetup()
+                : ConfirmDialog.Ask(this, L.T("Refazer a configuração guiada?", "Run the guided setup again?"),
+                    L.T("Esta janela fecha e o assistente abre com as configurações salvas. " +
+                        "Alterações não salvas nesta janela serão descartadas.",
+                        "This window closes and the setup opens with the saved settings. " +
+                        "Unsaved changes in this window will be discarded."), L.T("Abrir o assistente", "Open the setup"));
+            if (!yes) return;
+            Close();
+            if (SetupRequested != null) SetupRequested();
+        }
+
         /// <summary>Grava a configuração salva (não as mudanças desta janela ainda não salvas) num arquivo.</summary>
         private void ExportConfig()
         {
@@ -562,17 +588,7 @@ namespace MouseModes
             cfg.AutoUpdate = autoUpdateRow.Switch.Checked;
             cfg.MeasureNetwork = networkRow.Switch.Checked;
             cfg.KeepMatchHistory = historyRow.Switch.Checked;
-            // Uma das opções fixas fica como índice; qualquer outra vira atalho livre (as fixas seguem de reserva).
-            int choice = HotkeyWindow.ChoiceIndex(hotkeyBox.Mods, hotkeyBox.Key);
-            if (choice >= 0)
-            {
-                cfg.Hotkey = choice;
-                cfg.CustomHotkey = null;
-            }
-            else
-            {
-                cfg.CustomHotkey = HotkeyWindow.Format(hotkeyBox.Mods, hotkeyBox.Key);
-            }
+            StoreHotkey(cfg, hotkeyBox.Mods, hotkeyBox.Key);
             cfg.RestoreDailyOnExit = restoreOnExit.Switch.Checked;
             cfg.ShowNotifications = notifications.Switch.Checked;
 
@@ -606,8 +622,27 @@ namespace MouseModes
             Close();
         }
 
+        /// <summary>
+        /// Grava o atalho do campo no config (Ajustes e assistente): uma das opções fixas fica como índice; qualquer outra
+        /// vira atalho livre (as fixas seguem de reserva). Campo vazio não muda nada.
+        /// </summary>
+        internal static void StoreHotkey(AppConfig cfg, uint mods, Keys key)
+        {
+            if (key == Keys.None) return;
+            int choice = HotkeyWindow.ChoiceIndex(mods, key);
+            if (choice >= 0)
+            {
+                cfg.Hotkey = choice;
+                cfg.CustomHotkey = null;
+            }
+            else
+            {
+                cfg.CustomHotkey = HotkeyWindow.Format(mods, key);
+            }
+        }
+
         /// <summary>Divisória de 1 px (rodapé).</summary>
-        private class Rule : Control
+        internal class Rule : Control
         {
             public Rule() { BackColor = Theme.Border; }
         }
@@ -708,20 +743,22 @@ namespace MouseModes
         }
 
         /// <summary>Título com o valor à direita, o slider embaixo (trilha alinhada ao texto) e a legenda opcional.</summary>
-        public static GroupCell SliderCell(SectionLabel title, NeonSlider slider, Label caption)
+        /// <param name="width">Largura do grupo (a das páginas dos Ajustes, ou a do assistente).</param>
+        public static GroupCell SliderCell(SectionLabel title, NeonSlider slider, Label caption, int width = Width)
         {
             const int inset = SettingsGroup.Inset;
             title.Location = new Point(inset, 12);
-            title.Size = new Size(Width - inset * 2, 20);
+            title.Size = new Size(width - inset * 2, 20);
             // O slider desenha a trilha 12 px para dentro: assim ela começa e termina no recuo do texto.
             slider.Location = new Point(inset - 12, 34);
-            slider.Size = new Size(Width - (inset - 12) * 2, 28);
+            slider.Size = new Size(width - (inset - 12) * 2, 28);
             int bottom = slider.Bottom + 8;
             var cell = Cell(0, title, slider);
+            cell.Width = width;
             if (caption != null)
             {
                 caption.Location = new Point(inset, slider.Bottom);
-                caption.Width = Width - inset * 2;
+                caption.Width = width - inset * 2;
                 cell.Controls.Add(caption);
                 bottom = caption.Bottom + 10;
             }

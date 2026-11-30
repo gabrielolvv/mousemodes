@@ -143,6 +143,13 @@ namespace MouseModes
         public string ConverterSensitivity { get; set; }
         public string ConverterYaw { get; set; }
 
+        /// <summary>
+        /// A primeira configuração guiada ainda não foi feita nem pulada. Só o config criado agora (CreateDefault) nasce
+        /// com true: um config de versão antiga, sem o elemento, lê false e quem atualiza o app não vê o assistente.
+        /// Só deste PC.
+        /// </summary>
+        public bool SetupPending { get; set; }
+
         /// <summary>Idioma da interface: "pt", "en" ou null para seguir o Windows (vale ao abrir o app).</summary>
         public string Language { get; set; }
 
@@ -253,7 +260,8 @@ namespace MouseModes
         internal static readonly string[] MachineOnly =
         {
             "LastMode", "DailyPlanGuid", "PlanCopies", "NotificationBackup", "CalmBackup", "LastUpdateCheck", "NotifiedVersion",
-            "ResolutionChanged", "FramePermissionAsked", "FramePermissionGranted", "FpsCapsApplied", "PowerModeBackup", "UsbSuspendSeeded", "GameExes"
+            "ResolutionChanged", "FramePermissionAsked", "FramePermissionGranted", "FpsCapsApplied", "PowerModeBackup", "UsbSuspendSeeded", "GameExes",
+            "SetupPending"
         };
 
         /// <summary>Cópia para exportar: todas as configurações, sem o que só vale neste PC.</summary>
@@ -278,6 +286,7 @@ namespace MouseModes
             copy.PowerModeBackup = null;
             copy.UsbSuspendSeeded = false;
             copy.GameExes = new List<string>();
+            copy.SetupPending = false;
             return copy;
         }
 
@@ -518,7 +527,8 @@ namespace MouseModes
             {
                 Daily = DefaultDaily(current),
                 Performance = DefaultPerformance(current),
-                LastMode = Mode.DiaADia // o Windows já está como o Dia a dia: nada a aplicar na primeira abertura
+                LastMode = Mode.DiaADia, // o Windows já está como o Dia a dia: nada a aplicar na primeira abertura
+                SetupPending = true      // instalação nova: a primeira abertura da janela mostra o assistente
             };
             cfg.Games.AddRange(new[]
             {

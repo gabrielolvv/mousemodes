@@ -5,6 +5,17 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Primeira configuração guiada:** numa instalação nova, a primeira vez que a janela abre aparece um passo a passo
+  curto. Ele explica os dois modos, ajusta o mouse do Performance (velocidade, aceleração e o DPI, com um botão para
+  medir), liga a troca sozinha com os jogos instalados que o app encontrar e escolhe o atalho, o iniciar com o Windows e
+  os avisos. Nada muda antes de Concluir, e Pular deixa tudo como está. Quem atualiza não vê o assistente; dá para abrir
+  de novo em Configurações → Geral.
+- **Chaves pelo teclado:** as chaves liga/desliga agora viram com a barra de espaço.
+
 ## 1.21.0
 
 ### Novidades

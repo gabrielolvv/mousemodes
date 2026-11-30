@@ -683,6 +683,15 @@ namespace MouseModes
             Toggle();
         }
 
+        // Espaço vira a chave com foco do teclado, como numa caixa de seleção do Windows.
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            if (e.KeyCode != Keys.Space || e.Modifiers != Keys.None || !Enabled) return;
+            e.Handled = true;
+            Toggle();
+        }
+
         protected override bool StepAnimations()
         {
             bool more = base.StepAnimations();
