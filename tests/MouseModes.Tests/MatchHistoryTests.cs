@@ -587,6 +587,49 @@ namespace MouseModes.Tests
         }
 
         [Fact]
+        public void NewMatchArrivingKeepsTheSelectedMatchSelected()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchHistory.Save(Match("cs2", t));
+            MatchHistory.Save(Match("r5apex", t.AddHours(1)));
+            MatchHistory.Save(Match("cs2", t.AddHours(2)));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var list = (ListBox)typeof(MatchHistoryForm).GetField("list", any).GetValue(form);
+                Assert.Equal(0, list.SelectedIndex); // abre na mais nova
+                list.SelectedIndex = 2;
+                string chosen = ((MatchRecord)list.SelectedItem).FilePath;
+
+                // Uma partida termina com a janela aberta: o TrayApp relê o histórico do disco (objetos novos).
+                MatchHistory.Save(Match("valorant", t.AddHours(3)));
+                form.Fill(MatchHistory.Load());
+                Assert.Equal(4, list.Items.Count);
+                Assert.Equal(chosen, ((MatchRecord)list.SelectedItem).FilePath);
+                Assert.Equal(3, list.SelectedIndex);
+
+                // Filtrando por um jogo em que ela está, continua selecionada; senão, a primeira da lista.
+                form.SetGameFilter("cs2");
+                Assert.Equal(chosen, ((MatchRecord)list.SelectedItem).FilePath);
+                form.SetGameFilter("valorant");
+                Assert.Equal(0, list.SelectedIndex);
+            }
+        }
+
+        [Fact]
+        public void FindsTheSameMatchByFileOrByTimeAndGame()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            var list = new List<MatchRecord> { Match("cs2", t), Match("cs2", t.AddHours(1)) };
+            list[1].FilePath = "C:\\h\\b.xml";
+            Assert.Equal(1, MatchHistoryForm.IndexOf(list, new MatchRecord { FilePath = "c:\\H\\B.XML" }));
+            Assert.Equal(0, MatchHistoryForm.IndexOf(list, new MatchRecord { Game = "CS2", Ended = t }));
+            Assert.Equal(-1, MatchHistoryForm.IndexOf(list, new MatchRecord { Game = "cs2", Ended = t.AddDays(1) }));
+            Assert.Equal(-1, MatchHistoryForm.IndexOf(list, null));
+        }
+
+        [Fact]
         public void FilterButtonSitsBetweenTheIntroAndTheList()
         {
             MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));

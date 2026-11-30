@@ -793,7 +793,10 @@ namespace MouseModes
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            Dismiss();
+            // O Windows desligando ou saindo da conta fecha todas as janelas: não é a pessoa pulando. Nada muda, e o
+            // assistente aparece de novo na próxima vez, como quando o app sai pelo Sair.
+            if (e.CloseReason == CloseReason.WindowsShutDown) done = true;
+            else Dismiss();
             base.OnFormClosed(e);
         }
 

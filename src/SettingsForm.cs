@@ -1724,7 +1724,10 @@ namespace MouseModes
             return HandleKey(keyData) || base.ProcessCmdKey(ref msg, keyData);
         }
 
-        /// <summary>Uma tecla apertada com o campo em foco. False = não é do campo (Tab segue para o próximo).</summary>
+        /// <summary>
+        /// Uma tecla apertada com o campo em foco. False = não é do campo: Tab e Shift+Tab seguem pelos campos, e Alt+F4
+        /// fecha a janela (nenhum dos dois pode ser atalho).
+        /// </summary>
         internal bool HandleKey(Keys keyData)
         {
             Keys key = keyData & Keys.KeyCode;
@@ -1736,7 +1739,8 @@ namespace MouseModes
                 if (Parent != null) Parent.Focus();
                 return true;
             }
-            if (key == Keys.Tab && mods == 0) return false; // Tab segue para o próximo campo
+            if (key == Keys.Tab) return false; // com ou sem Shift (ou Ctrl): navegação, nunca atalho
+            if (HotkeyWindow.IsCloseWindow(mods, key)) return false;
             if (HotkeyWindow.IsModifier(key))
             {
                 // Ainda segurando Ctrl/Alt/Shift: mostra o começo da combinação ("CTRL + ALT + …").

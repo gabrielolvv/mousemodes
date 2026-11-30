@@ -56,22 +56,34 @@ namespace MouseModes
             return text.ToString();
         }
 
-        /// <summary>Grava a planilha em UTF-8 com BOM (de uma vez: um arquivo pela metade não fica no lugar do anterior).</summary>
+        /// <summary>
+        /// Grava a planilha em UTF-8 com BOM. Primeiro num .tmp ao lado, que depois toma o lugar do arquivo de uma vez
+        /// (File.Replace): um erro no meio (disco cheio, o arquivo antigo aberto no Excel) deixa o antigo como estava e
+        /// não deixa o .tmp para trás.
+        /// </summary>
         public static void Save(string path, IList<MatchRecord> records, CultureInfo culture)
         {
             string tmp = path + ".tmp";
-            File.WriteAllText(tmp, Build(records, culture), new UTF8Encoding(true));
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            try
+            {
+                File.WriteAllText(tmp, Build(records, culture), new UTF8Encoding(true));
+                if (File.Exists(path)) File.Replace(tmp, path, null, true);
+                else File.Move(tmp, path);
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
         }
 
-        /// <summary>O separador de lista da região; "," quando ele é igual à vírgula decimal (não dá para usar os dois).</summary>
+        /// <summary>
+        /// O separador de lista da região, que é o que o Excel usa para abrir o CSV com dois cliques ("," se vier vazio).
+        /// Quando ele é igual à vírgula decimal, os números com vírgula saem entre aspas (Cell) e o Excel lê certo.
+        /// </summary>
         internal static string Separator(CultureInfo culture)
         {
             string list = culture.TextInfo.ListSeparator;
-            if (string.IsNullOrEmpty(list) || list.Trim().Length == 0) list = ",";
-            if (list == culture.NumberFormat.NumberDecimalSeparator) list = list == "," ? ";" : ",";
-            return list;
+            return string.IsNullOrEmpty(list) || list.Trim().Length == 0 ? "," : list;
         }
 
         internal static string[] Row(MatchRecord r, CultureInfo culture)

@@ -4,6 +4,24 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### Fixes
+
+- **Hotkey field:** Shift+Tab leaves the field for the previous one, instead of getting stuck with the "Use Ctrl or
+  Alt" notice. Alt+F4 closes the window, instead of becoming the mode-switch hotkey (which would take Alt+F4 away from
+  every program); a config with Alt+F4 saved is no longer accepted.
+- **Export spreadsheet:** exporting over a file open in Excel says it could not and keeps the old file whole, without
+  leaving a `.tmp` in the folder. The separator is always the Windows region's, even when it is also the decimal comma
+  (numbers go in quotes), so Excel does not shift the columns.
+- **Guided setup:** shutting down or signing out with the walkthrough open no longer counts as Skip: it shows up again
+  next time.
+- **Previous matches:** a match ending with the window open no longer changes the selection; the chosen match stays
+  selected (and Open opens it).
+- **Scroll bars:** an Alt+Tab in the middle of dragging the bar no longer leaves it following the mouse afterwards.
+- **CPU throttled:** the stretch starts where the first throttled reading started measuring, about 3 s earlier than
+  shown before. This applies to the match chart, the "at N min" of the stretches and the cause of stutters.
+
 ## 1.27.0
 
 ### New

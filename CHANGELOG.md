@@ -5,6 +5,24 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Correções
+
+- **Campo do atalho:** Shift+Tab sai do campo para o anterior, em vez de ficar preso nele com o aviso "Use Ctrl ou
+  Alt". Alt+F4 fecha a janela, em vez de virar o atalho de troca de modo (o que tiraria o Alt+F4 de todos os
+  programas); um config com Alt+F4 gravado deixa de ser aceito.
+- **Exportar planilha:** exportar por cima de um arquivo aberto no Excel avisa que não deu e mantém o arquivo antigo
+  inteiro, sem deixar um `.tmp` na pasta. O separador é sempre o da região do Windows, mesmo quando também é a vírgula
+  decimal (os números vão entre aspas), para o Excel não deslocar as colunas.
+- **Configuração guiada:** desligar o PC ou sair da conta com o assistente aberto não conta mais como Pular: ele aparece
+  de novo na próxima vez.
+- **Partidas anteriores:** uma partida que termina com a janela aberta não troca mais a seleção; a partida escolhida
+  continua selecionada (e o Abrir abre ela).
+- **Barras de rolagem:** um Alt+Tab no meio do arraste da barra não a deixa mais seguindo o mouse depois.
+- **Processador freado:** o trecho começa onde a primeira leitura freada começou a medir, uns 3 s antes do que era
+  mostrado. Vale para o gráfico da partida, para o "aos N min" dos trechos e para a causa das travadinhas.
+
 ## 1.27.0
 
 ### Novidades

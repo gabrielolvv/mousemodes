@@ -1800,6 +1800,22 @@ namespace MouseModes
             Invalidate();
         }
 
+        // A captura foi embora sem o botão subir aqui (Alt+Tab no meio do arraste, outra janela por cima): o arraste
+        // acaba, senão a página seguiria o mouse depois, sem botão apertado.
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            if (!dragging || Capture) return;
+            dragging = false;
+            Invalidate();
+        }
+
+        /// <summary>Arrastando o polegar agora.</summary>
+        internal bool Dragging
+        {
+            get { return dragging; }
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing) Target = null;

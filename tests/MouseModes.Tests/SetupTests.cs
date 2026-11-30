@@ -262,6 +262,26 @@ namespace MouseModes.Tests
             Assert.Equal(Xml(expected), Xml(cfg));
         }
 
+        [Theory]
+        [InlineData(CloseReason.WindowsShutDown, true)]  // o Windows fechando: aparece de novo na próxima vez
+        [InlineData(CloseReason.UserClosing, false)]     // o X: conta como Pular
+        [InlineData(CloseReason.None, false)]            // Close() de dentro do app
+        public void OnlyThePersonClosingCountsAsSkipping(CloseReason reason, bool stillPending)
+        {
+            AppConfig cfg = Config();
+            bool dismissed = false;
+            using (var form = new SetupForm(cfg, new FakeHost().Host()))
+            {
+                form.Dismissed += () => dismissed = true;
+                typeof(Form).GetMethod("OnFormClosed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                            .Invoke(form, new object[] { new FormClosedEventArgs(reason) });
+                Assert.Equal(stillPending, cfg.SetupPending);
+                Assert.Equal(!stillPending, dismissed);
+                form.Dismiss(); // depois de fechada, nada mais conta
+                Assert.Equal(stillPending, cfg.SetupPending);
+            }
+        }
+
         // ---------------- Janela: páginas, teclado e textos ----------------
 
         [Fact]

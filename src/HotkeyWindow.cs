@@ -141,7 +141,15 @@ namespace MouseModes
             if (key == Keys.None || IsModifier(key)) return L.T("Falta a tecla além de Ctrl, Alt e Shift", "Missing a key besides Ctrl, Alt and Shift");
             if (key == Keys.Escape || key == Keys.Tab || key == Keys.LWin || key == Keys.RWin || key == Keys.Apps)
                 return L.T("Esta tecla é do Windows; escolha outra", "That key belongs to Windows; pick another");
+            if (IsCloseWindow(mods, key))
+                return L.T("Alt+F4 fecha as janelas; escolha outra", "Alt+F4 closes windows; pick another");
             return null;
+        }
+
+        /// <summary>Alt+F4: fecha a janela do programa em frente. Registrado como atalho, roubaria isso de todos os programas.</summary>
+        internal static bool IsCloseWindow(uint mods, Keys key)
+        {
+            return key == Keys.F4 && mods == MOD_ALT;
         }
 
         internal static bool IsModifier(Keys key)

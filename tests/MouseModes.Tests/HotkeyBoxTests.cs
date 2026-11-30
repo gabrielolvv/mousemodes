@@ -142,7 +142,7 @@ namespace MouseModes.Tests
         [InlineData(Keys.Back)]
         [InlineData(Keys.Delete)]
         [InlineData(Keys.K)]
-        [InlineData(Keys.Tab | Keys.Shift)]
+        [InlineData(Keys.Space | Keys.Shift)]
         public void HotkeyBox_ExplainsWhyAKeyCannotBeTheHotkey(Keys keyData)
         {
             using (var box = new HotkeyBox())
@@ -174,6 +174,34 @@ namespace MouseModes.Tests
                 Assert.False(box.HandleKey(Keys.Tab));
                 Assert.Equal(HotkeyBoxState.Combination, box.State);
             }
+        }
+
+        [Theory]
+        [InlineData(Keys.Tab | Keys.Shift)]   // voltar para o campo anterior
+        [InlineData(Keys.Tab | Keys.Control)]
+        [InlineData(Keys.F4 | Keys.Alt)]      // fechar a janela
+        public void HotkeyBox_LetsNavigationAndClosingThrough(Keys keyData)
+        {
+            using (var box = new HotkeyBox())
+            {
+                box.SetValue(Ctrl | Alt, Keys.M);
+
+                Assert.False(box.HandleKey(keyData)); // não é do campo: o formulário trata
+                Assert.Equal(HotkeyBoxState.Combination, box.State);
+                Assert.Equal(Ctrl | Alt, box.Mods);
+                Assert.Equal(Keys.M, box.Key);
+            }
+        }
+
+        [Fact]
+        public void AltF4_IsNeverAHotkey()
+        {
+            Assert.NotNull(HotkeyWindow.Validate(Alt, Keys.F4));
+            uint mods;
+            Keys key;
+            Assert.False(HotkeyWindow.TryParse("Alt+F4", out mods, out key)); // um config antigo com ele não registra
+            Assert.Null(HotkeyWindow.Validate(Ctrl | Alt, Keys.F4));         // com Ctrl junto não fecha nada: continua valendo
+            Assert.True(HotkeyWindow.TryParse("Ctrl+Alt+F4", out mods, out key));
         }
 
         [Fact]
