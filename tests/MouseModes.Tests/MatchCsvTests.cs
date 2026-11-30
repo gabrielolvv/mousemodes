@@ -163,6 +163,12 @@ namespace MouseModes.Tests
             Assert.EndsWith("-2026-11-30.csv", name);
             Assert.StartsWith("MouseModes-", name);
             Assert.Equal(-1, name.IndexOfAny(Path.GetInvalidFileNameChars()));
+
+            // Filtrado por um jogo: ele vai no nome, sem caracteres que o Windows não aceita.
+            string filtered = MatchCsv.DefaultFileName(new DateTime(2026, 11, 30), "jogo: com/barra?");
+            Assert.EndsWith("-jogo__com_barra_-2026-11-30.csv", filtered);
+            Assert.Equal(-1, filtered.IndexOfAny(Path.GetInvalidFileNameChars()));
+            Assert.Contains("-cs2-2026-11-30", MatchCsv.DefaultFileName(new DateTime(2026, 11, 30), "cs2"));
         }
     }
 }

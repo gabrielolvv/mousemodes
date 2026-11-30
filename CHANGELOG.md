@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Filtro por jogo nas partidas:** em Partidas anteriores, o botão acima da lista abre a lista dos jogos do histórico,
+  com quantas partidas cada um tem, e mostra só o escolhido. A linha de baixo diz quantas aparecem de quantas há, e
+  **Exportar planilha** salva só as do jogo filtrado, com o nome dele no arquivo. **Apagar o histórico** continua
+  apagando todas, e a pergunta antes diz isso.
+
 ## 1.26.0
 
 ### Novidades

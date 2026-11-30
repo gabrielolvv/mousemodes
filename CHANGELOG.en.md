@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Filter matches by game:** in Previous matches, the button above the list opens the games in the history, with how
+  many matches each has, and shows only the chosen one. The line below says how many show out of how many there are,
+  and **Export spreadsheet** saves only the filtered game's matches, with its name in the file. **Delete the history**
+  still deletes all of them, and the question before it says so.
+
 ## 1.26.0
 
 ### New

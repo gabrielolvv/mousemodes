@@ -489,6 +489,121 @@ namespace MouseModes.Tests
         private delegate void FormAction(MatchHistoryForm form);
 
         [Fact]
+        public void GamesComeFromTheMostRecentlyPlayedWithTheirCounts()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            var newestFirst = new List<MatchRecord>
+            {
+                Match("r5apex", t.AddHours(3)), Match("CS2", t.AddHours(2)), Match("cs2", t.AddHours(1)), Match("valorant", t)
+            };
+            List<MatchHistoryForm.GameCount> games = MatchHistoryForm.Games(newestFirst);
+            Assert.Equal(new[] { "r5apex", "CS2", "valorant" }, games.ConvertAll(g => g.Game).ToArray()); // maiúsculas não separam
+            Assert.Equal(new[] { 1, 2, 1 }, games.ConvertAll(g => g.Count).ToArray());
+
+            Assert.Equal(4, MatchHistoryForm.Filter(newestFirst, null).Count);
+            List<MatchRecord> cs2 = MatchHistoryForm.Filter(newestFirst, "cs2");
+            Assert.Equal(2, cs2.Count);
+            Assert.True(cs2[0].Ended > cs2[1].Ended); // mesma ordem, da mais nova para a mais antiga
+            Assert.Empty(MatchHistoryForm.Filter(newestFirst, "fortnite"));
+            Assert.Empty(MatchHistoryForm.Games(null));
+        }
+
+        [Fact]
+        public void FilterButtonKeepsTheArrowVisible()
+        {
+            Assert.Equal(L.T("Todos os jogos", "All games") + "  ▾", MatchHistoryForm.FilterText(null));
+            Assert.Equal("cs2  ▾", MatchHistoryForm.FilterText("cs2"));
+            string longName = MatchHistoryForm.FilterText("VALORANT-Win64-Shipping-Extra-Long");
+            Assert.EndsWith("…  ▾", longName);
+            Assert.True(longName.Length <= MatchHistoryForm.FilterMaxChars + 3);
+        }
+
+        [Fact]
+        public void FilterShowsOneGameAndExportsOnlyIt()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchHistory.Save(Match("cs2", t));
+            MatchHistory.Save(Match("r5apex", t.AddHours(1)));
+            MatchHistory.Save(Match("cs2", t.AddHours(2)));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var list = (ListBox)typeof(MatchHistoryForm).GetField("list", any).GetValue(form);
+                var status = (Label)typeof(MatchHistoryForm).GetField("status", any).GetValue(form);
+                var filter = (NeonButton)typeof(MatchHistoryForm).GetField("filter", any).GetValue(form);
+                Assert.True(filter.Enabled);
+                Assert.Equal(3, list.Items.Count);
+                Assert.Null(form.GameFilter);
+
+                // O menu: todos, separador e um item por jogo, com o atual marcado.
+                using (ContextMenuStrip menu = form.BuildFilterMenu())
+                {
+                    Assert.Equal(4, menu.Items.Count);
+                    Assert.Equal(L.T("Todos os jogos", "All games") + " (3)", menu.Items[0].Text);
+                    Assert.True(((ToolStripMenuItem)menu.Items[0]).Checked);
+                    Assert.Equal("cs2 (2)", menu.Items[2].Text);
+                    Assert.Equal("r5apex (1)", menu.Items[3].Text);
+                    menu.Items[2].PerformClick();
+                }
+                Assert.Equal("cs2", form.GameFilter);
+                Assert.Equal(2, list.Items.Count);
+                foreach (MatchRecord r in list.Items) Assert.Equal("cs2", r.Game);
+                Assert.Equal("cs2  ▾", filter.Text);
+                Assert.Contains(L.T("2 de 3", "2 of 3"), status.Text);
+                using (ContextMenuStrip menu = form.BuildFilterMenu())
+                    Assert.True(((ToolStripMenuItem)menu.Items[2]).Checked);
+
+                // Exportar salva só o jogo filtrado, com ele no nome sugerido.
+                string suggested = null, path = temp.File("filtro.csv");
+                form.PickExportPath = name => { suggested = name; return path; };
+                typeof(MatchHistoryForm).GetMethod("ExportAll", any).Invoke(form, null);
+                Assert.Contains("-cs2-", suggested);
+                string[] lines = File.ReadAllLines(path);
+                Assert.Equal(3, lines.Length); // cabeçalho e as duas do cs2
+                Assert.DoesNotContain(lines, l => l.Contains("r5apex"));
+
+                // Apagar continua sendo tudo, e a pergunta diz isso.
+                string asked = null;
+                form.ConfirmClear = question => { asked = question; return false; };
+                typeof(MatchHistoryForm).GetMethod("ClearAll", any).Invoke(form, null);
+                Assert.Contains("3", asked);
+                Assert.Contains(L.T("todos os jogos", "every game"), asked);
+                Assert.Equal(3, MatchHistory.Load().Count);
+
+                // O jogo do filtro sumiu do histórico (apagado por fora): volta para todos.
+                form.Fill(MatchHistory.Load().FindAll(r => r.Game != "cs2"));
+                Assert.Null(form.GameFilter);
+                Assert.Equal(L.T("Todos os jogos", "All games") + "  ▾", filter.Text);
+                Assert.False(filter.Enabled); // um jogo só: nada para filtrar
+                Assert.Single(list.Items);
+
+                // Voltar para todos pelo método do menu.
+                form.Fill(MatchHistory.Load());
+                form.SetGameFilter("r5apex");
+                form.SetGameFilter(null);
+                Assert.Equal(3, list.Items.Count);
+            }
+        }
+
+        [Fact]
+        public void FilterButtonSitsBetweenTheIntroAndTheList()
+        {
+            MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var filter = (NeonButton)typeof(MatchHistoryForm).GetField("filter", any).GetValue(form);
+                var list = (ListBox)typeof(MatchHistoryForm).GetField("list", any).GetValue(form);
+                Control host = list.Parent;
+                Assert.True(filter.Bottom < host.Top, "o filtro encosta na lista");
+                Assert.Equal(host.Left, filter.Left);
+                Assert.Equal(AccessibleRole.ButtonDropDown, filter.AccessibleRole);
+                Assert.False(string.IsNullOrEmpty(filter.AccessibleName));
+            }
+        }
+
+        [Fact]
         public void HistoryButtonsFitSideBySide()
         {
             MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));
