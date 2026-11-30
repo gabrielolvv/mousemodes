@@ -599,6 +599,7 @@ namespace MouseModes.Tests
             {
                 var list = (ListBox)typeof(MatchHistoryForm).GetField("list", any).GetValue(form);
                 Assert.Equal(0, list.SelectedIndex); // abre na mais nova
+                list.ClearSelected(); // um clique sem Ctrl troca a seleção (a lista aceita duas, para comparar)
                 list.SelectedIndex = 2;
                 string chosen = ((MatchRecord)list.SelectedItem).FilePath;
 
@@ -663,6 +664,118 @@ namespace MouseModes.Tests
                 form.SetGameFilter(null);
                 Assert.False(form.TrendVisible);
                 Assert.Equal(full, host.Bounds);
+            }
+        }
+
+        [Fact]
+        public void OpenBecomesCompareWithTwoSelected()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchHistory.Save(Match("cs2", t));
+            MatchHistory.Save(Match("r5apex", t.AddHours(1)));
+            MatchHistory.Save(Match("cs2", t.AddHours(2)));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var list = (ListBox)typeof(MatchHistoryForm).GetField("list", any).GetValue(form);
+                var open = (NeonButton)typeof(MatchHistoryForm).GetField("open", any).GetValue(form);
+                Action update = () => typeof(MatchHistoryForm).GetMethod("UpdateOpenButton", any).Invoke(form, null);
+                Assert.Equal(SelectionMode.MultiExtended, list.SelectionMode);
+
+                list.ClearSelected();
+                list.SetSelected(0, true);
+                update();
+                Assert.True(open.Enabled);
+                Assert.Equal(L.T("Abrir", "Open"), open.Text);
+
+                list.SetSelected(2, true);
+                update();
+                Assert.True(open.Enabled);
+                Assert.Equal(L.T("Comparar", "Compare"), open.Text);
+                Assert.Equal(open.Text, open.AccessibleName);
+
+                // Uma partida nova chegando com as duas escolhidas: as duas continuam escolhidas.
+                List<string> chosen = form.SelectedRecords().ConvertAll(r => r.FilePath);
+                MatchHistory.Save(Match("valorant", t.AddHours(3)));
+                form.Fill(MatchHistory.Load());
+                Assert.Equal(chosen, form.SelectedRecords().ConvertAll(r => r.FilePath));
+                Assert.Equal(L.T("Comparar", "Compare"), open.Text);
+
+                list.SetSelected(0, true); // três: nada para fazer
+                update();
+                Assert.False(open.Enabled);
+
+                list.ClearSelected();
+                update();
+                Assert.False(open.Enabled);
+                Assert.Equal(L.T("Abrir", "Open"), open.Text);
+            }
+        }
+
+        [Fact]
+        public void ComparingShowsTheNewerAgainstTheOther()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchRecord oldCs2 = Match("cs2", t), apex = Match("r5apex", t.AddHours(1)), newCs2 = Match("cs2", t.AddHours(2));
+            var all = new List<MatchRecord> { newCs2, apex, oldCs2 };
+            MatchRecord shown, other;
+
+            // Uma: ela e a anterior do mesmo jogo (como antes).
+            Assert.True(MatchHistoryForm.Pair(new List<MatchRecord> { newCs2 }, all, out shown, out other));
+            Assert.Same(newCs2, shown);
+            Assert.Same(oldCs2, other);
+
+            // Duas, em qualquer ordem: a mais nova é mostrada, comparada com a outra (até de outro jogo).
+            Assert.True(MatchHistoryForm.Pair(new List<MatchRecord> { oldCs2, apex }, all, out shown, out other));
+            Assert.Same(apex, shown);
+            Assert.Same(oldCs2, other);
+            Assert.True(MatchHistoryForm.Pair(new List<MatchRecord> { newCs2, apex }, all, out shown, out other));
+            Assert.Same(newCs2, shown);
+            Assert.Same(apex, other);
+
+            Assert.False(MatchHistoryForm.Pair(new List<MatchRecord>(), all, out shown, out other));
+            Assert.False(MatchHistoryForm.Pair(all, all, out shown, out other)); // três
+            Assert.False(MatchHistoryForm.Pair(null, all, out shown, out other));
+        }
+
+        [Fact]
+        public void ComparisonHeaderNamesTheOtherGameOnlyWhenItDiffers()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchRecord cs2 = Match("cs2", t.AddHours(2)), before = Match("cs2", t, minutes: 22), apex = Match("r5apex", t, minutes: 22);
+            string same = MatchReportForm.ComparedWith(cs2, before);
+            Assert.Equal(L.T("anterior: ", "previous: ") + before.When() + " · 22 min", same);
+            // Outro jogo: o nome no lugar da duração (as duas não cabem na linha do cabeçalho).
+            Assert.Equal(L.T("anterior: ", "previous: ") + "r5apex · " + apex.When(), MatchReportForm.ComparedWith(cs2, apex));
+            Assert.Equal(L.T("anterior: ", "previous: ") + "cs2 · " + before.When(), MatchReportForm.ComparedWith(apex, before));
+
+            MatchRecord longName = Match("VALORANT-Win64-Shipping", t, minutes: 22);
+            string text = MatchReportForm.ComparedWith(cs2, longName);
+            Assert.Contains("VALORANT-Wi…", text);
+            Assert.DoesNotContain("Shipping", text);
+
+            // No cartão, e sem nenhum texto cortado.
+            using (var form = new MatchReportForm(cs2.ToReport(), new AppConfig(), null, cs2, apex))
+            {
+                // O cabeçalho do cartão leva o texto à direita (RightText), não no Text.
+                var headers = new List<string>();
+                var pending = new Stack<Control>();
+                pending.Push(form);
+                while (pending.Count > 0)
+                {
+                    Control c = pending.Pop();
+                    var section = c as SectionLabel;
+                    if (section != null && section.RightText != null) headers.Add(section.RightText);
+                    foreach (Control child in c.Controls) pending.Push(child);
+                }
+                Assert.Contains(MatchReportForm.ComparedWith(cs2, apex), headers);
+                foreach (Control c in form.Controls)
+                {
+                    if (!(c is Label) || string.IsNullOrEmpty(c.Text)) continue;
+                    Size needed = TextRenderer.MeasureText(c.Text, c.Font, new Size(c.Width, int.MaxValue), TextFormatFlags.WordBreak);
+                    Assert.True(needed.Height <= c.Height + 2, "cortado: " + c.Text);
+                }
             }
         }
 

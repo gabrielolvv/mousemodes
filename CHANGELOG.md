@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Comparar duas partidas quaisquer:** em Partidas anteriores, escolha duas com Ctrl + clique (ou Shift + setas) e o
+  **Abrir** vira **Comparar**. Ele abre o Raio-X da mais nova com o Antes e depois contra a outra, de qualquer data e
+  até de outro jogo (o cabeçalho do cartão diz qual). Uma ficou como antes: a comparação é com a anterior do mesmo
+  jogo. As duas escolhidas continuam escolhidas quando chega uma partida nova.
+
 ## 1.29.0
 
 ### Novidades
