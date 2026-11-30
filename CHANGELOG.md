@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Gráfico no Antes e depois:** no Raio-X, quando a partida anterior do mesmo jogo também tem o gráfico, o cartão Antes
+  e depois mostra o FPS das duas no mesmo eixo de minutos: esta partida em laranja e a anterior em cinza tracejado.
+  Passar o mouse mostra os dois números daquele trecho. Partidas de versões antigas, sem o gráfico, continuam só com os
+  números.
+
 ## 1.22.0
 
 ### Novidades
