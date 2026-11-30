@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Windows.Forms;
 
 namespace MouseModes
@@ -16,6 +17,7 @@ namespace MouseModes
         private readonly Label status;
         private readonly NeonButton open;
         private readonly NeonButton clear;
+        private readonly NeonButton export;
         private readonly EmptyHint empty;
         private readonly int statusWidth;
         private List<MatchRecord> records = new List<MatchRecord>();
@@ -23,6 +25,9 @@ namespace MouseModes
 
         /// <summary>A pergunta antes de apagar (null = a caixa de confirmação de verdade). Os testes trocam.</summary>
         internal Func<string, bool> ConfirmClear;
+
+        /// <summary>Onde gravar a planilha, a partir do nome sugerido (null = a janela de salvar de verdade). Os testes trocam.</summary>
+        internal Func<string, string> PickExportPath;
 
         /// <param name="changed">Chamado quando a pessoa muda algo num relatório (para gravar o config).</param>
         /// <param name="cleared">Chamado depois de apagar o histórico.</param>
@@ -34,7 +39,7 @@ namespace MouseModes
             CloseOnEscape = true;
             TitleBar.AccentA = Theme.PerfA;
             TitleBar.AccentB = Theme.PerfB;
-            const int width = 440, itemHeight = 34, visibleItems = 9;
+            const int width = 480, itemHeight = 34, visibleItems = 9;
 
             Label intro = MeasuredNote(L.T("O Raio-X das últimas " + MatchHistory.MaxRecords + " partidas, guardado só neste PC. Abra uma para ver o " +
                                            "relatório e a comparação com a anterior do mesmo jogo.",
@@ -77,16 +82,31 @@ namespace MouseModes
             status = MeasuredNote("", 20, listHost.Bottom + 8, width, Theme.TextSecondary, 8.5f);
             Controls.Add(status);
 
-            // Abrir é a ação da tela (primária, à direita); apagar tudo é destrutivo e fica à esquerda, em vermelho.
+            // Abrir é a ação da tela (primária, à direita), com Exportar planilha (secundária) ao lado; apagar tudo é
+            // destrutivo e fica à esquerda, em vermelho.
             int buttonsY = status.Bottom + 12;
             string clearText = L.T("Apagar o histórico", "Delete the history");
+            string exportText = L.T("Exportar planilha", "Export spreadsheet");
             open = new NeonButton { Text = L.T("Abrir", "Open"), Style = ButtonStyle.Primary, Location = new Point(20 + width - 128, buttonsY), Size = new Size(128, 36), AccentA = Theme.PerfA, AccentB = Theme.PerfB, Enabled = false };
             open.Click += (s, e) => OpenSelected();
+            int exportWidth = ButtonWidth(140, exportText);
+            export = new NeonButton
+            {
+                Text = exportText,
+                Location = new Point(open.Left - 12 - exportWidth, buttonsY),
+                Size = new Size(exportWidth, 36),
+                AccentA = Theme.PerfA,
+                AccentB = Theme.PerfB,
+                AccessibleDescription = L.T("Salva todas as partidas numa planilha (CSV) para abrir no Excel ou no Google Planilhas.",
+                                            "Saves all matches to a spreadsheet (CSV) to open in Excel or Google Sheets.")
+            };
+            export.Click += (s, e) => ExportAll();
             clear = new NeonButton { Text = clearText, Style = ButtonStyle.Danger, Location = new Point(20, buttonsY), Size = new Size(ButtonWidth(150, clearText), 36) };
             clear.Click += (s, e) => ClearAll();
             Controls.Add(open);
+            Controls.Add(export);
             Controls.Add(clear);
-            ClientSize = new Size(480, buttonsY + 36 + 20);
+            ClientSize = new Size(width + 40, buttonsY + 36 + 20);
 
             Fill(MatchHistory.Load()); // ajusta a linha de status (e os botões e a janela) ao texto de agora
             FinishLayout();
@@ -105,6 +125,8 @@ namespace MouseModes
             open.Invalidate();
             clear.Enabled = records.Count > 0;
             clear.Invalidate();
+            export.Enabled = records.Count > 0;
+            export.Invalidate();
             empty.Visible = records.Count == 0;
             list.Visible = records.Count > 0;
 
@@ -137,6 +159,7 @@ namespace MouseModes
             SuspendLayout();
             status.Height = needed;
             open.Top += delta;
+            export.Top += delta;
             clear.Top += delta;
             if (host == null || host == this) Height += delta; // Height: no construtor o ClientSize ainda pode vir com a borda padrão
             else host.Height += delta;
@@ -179,6 +202,44 @@ namespace MouseModes
             reportForm = new MatchReportForm(record.ToReport(), cfg, changed, record, MatchHistory.Previous(records, record));
             reportForm.Show(this);
             reportForm.Activate();
+        }
+
+        /// <summary>
+        /// Grava as partidas numa planilha (CSV) onde a pessoa escolher e diz na linha de baixo como foi. Lê só o que a
+        /// lista já tem; não muda o histórico.
+        /// </summary>
+        private void ExportAll()
+        {
+            if (records.Count == 0) return;
+            string name = MatchCsv.DefaultFileName(DateTime.Now);
+            string path = PickExportPath != null ? PickExportPath(name) : AskExportPath(name);
+            if (string.IsNullOrEmpty(path)) return;
+            try
+            {
+                MatchCsv.Save(path, records, CultureInfo.CurrentCulture);
+                Log.Info(L.T("Partidas exportadas para ", "Matches exported to ") + path + " (" + records.Count + ")");
+                string file = Path.GetFileName(path);
+                SetStatus(records.Count == 1 ? L.T("1 partida exportada para " + file + ".", "1 match exported to " + file + ".")
+                                             : L.T(records.Count + " partidas exportadas para " + file + ".", records.Count + " matches exported to " + file + "."));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException ||
+                                       ex is NotSupportedException || ex is System.Security.SecurityException)
+            {
+                Log.Warn(L.T("Exportar partidas: não deu para gravar (", "Export matches: could not save (") + ex.Message + ")");
+                SetStatus(L.T("Não deu para salvar a planilha: ", "Could not save the spreadsheet: ") + ex.Message);
+            }
+        }
+
+        private string AskExportPath(string name)
+        {
+            using (var dialog = new SaveFileDialog
+            {
+                Title = L.T("Exportar partidas", "Export matches"),
+                FileName = name,
+                Filter = L.T("Planilha CSV (*.csv)|*.csv", "CSV spreadsheet (*.csv)|*.csv"),
+                DefaultExt = "csv"
+            })
+                return dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
         }
 
         private void ClearAll()
