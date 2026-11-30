@@ -5,6 +5,16 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Exportar as partidas numa planilha:** em Partidas anteriores, o botão **Exportar planilha** salva todas as partidas
+  guardadas num arquivo CSV, uma por linha, da mais antiga para a mais nova. A planilha traz a data, o jogo, a duração,
+  o FPS médio, o 1% e o 0,1% low, as travadinhas (total e por hora), o ping, o jitter, a perda, o processador e os
+  ajustes que valiam em cada partida. O separador e a vírgula decimal seguem a região do Windows, para o Excel abrir
+  certo com dois cliques. A janela ficou um pouco mais larga para os três botões caberem.
+
 ## 1.25.0
 
 ### Novidades

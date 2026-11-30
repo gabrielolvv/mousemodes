@@ -388,7 +388,7 @@ namespace MouseModes
             return seconds > 0 ? count * 3600.0 / seconds : 0;
         }
 
-        private static double LimitedPercent(CpuSpeedReport cpu)
+        internal static double LimitedPercent(CpuSpeedReport cpu)
         {
             return cpu.MeasuredSeconds > 0 ? 100.0 * cpu.LimitedSeconds / cpu.MeasuredSeconds : 0;
         }
@@ -428,18 +428,18 @@ namespace MouseModes
             lines.Add(label + ": " + OnOff(before) + " → " + OnOff(now));
         }
 
-        private static string OnOff(bool on)
+        internal static string OnOff(bool on)
         {
             return on ? L.T("ligado", "on") : L.T("desligado", "off");
         }
 
-        private static string Fps(int cap)
+        internal static string Fps(int cap)
         {
             if (cap == FpsCap.Auto) return L.T("automático", "automatic");
             return cap <= 0 ? L.T("sem", "none") : cap.ToString(CultureInfo.InvariantCulture);
         }
 
-        private static string Plan(PowerPlanOption plan)
+        internal static string Plan(PowerPlanOption plan)
         {
             switch (plan)
             {
@@ -450,7 +450,7 @@ namespace MouseModes
             }
         }
 
-        private static string Resolution(string resolution)
+        internal static string Resolution(string resolution)
         {
             return string.IsNullOrEmpty(resolution) ? L.T("nativa", "native") : GameResolution.Format(resolution);
         }

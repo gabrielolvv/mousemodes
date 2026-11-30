@@ -441,6 +441,77 @@ namespace MouseModes.Tests
         }
 
         [Fact]
+        public void ExportSavesAllMatchesWhereThePersonChose()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchHistory.Save(Match("cs2", t));
+            MatchHistory.Save(Match("r5apex", t.AddHours(1)));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            FormAction export = form => typeof(MatchHistoryForm).GetMethod("ExportAll", any).Invoke(form, null);
+
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var button = (Control)typeof(MatchHistoryForm).GetField("export", any).GetValue(form);
+                var status = (Label)typeof(MatchHistoryForm).GetField("status", any).GetValue(form);
+                Assert.True(button.Enabled);
+
+                // Cancelou a janela de salvar: nada gravado, nada muda.
+                string suggested = null;
+                form.PickExportPath = name => { suggested = name; return null; };
+                string before = status.Text;
+                export(form);
+                Assert.Equal(MatchCsv.DefaultFileName(DateTime.Now), suggested);
+                Assert.Equal(before, status.Text);
+
+                string path = temp.File("export\\partidas.csv");
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                form.PickExportPath = name => path;
+                export(form);
+                string[] lines = File.ReadAllLines(path);
+                Assert.Equal(3, lines.Length); // cabeçalho e as duas partidas, da mais antiga para a mais nova
+                Assert.Contains("cs2", lines[1]);
+                Assert.Contains("r5apex", lines[2]);
+                Assert.Contains("partidas.csv", status.Text);
+                Assert.Contains("2", status.Text);
+                Assert.Equal(2, MatchHistory.Load().Count); // exportar não mexe no histórico
+
+                // Pasta que não existe: a linha de baixo diz que não deu, sem derrubar a janela.
+                form.PickExportPath = name => temp.File("nao-existe\\partidas.csv");
+                export(form);
+                Assert.StartsWith(L.T("Não deu para salvar a planilha", "Could not save the spreadsheet"), status.Text);
+
+                // Sem partidas, o botão fica desligado.
+                form.Fill(new List<MatchRecord>());
+                Assert.False(button.Enabled);
+            }
+        }
+
+        private delegate void FormAction(MatchHistoryForm form);
+
+        [Fact]
+        public void HistoryButtonsFitSideBySide()
+        {
+            MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var clear = (NeonButton)typeof(MatchHistoryForm).GetField("clear", any).GetValue(form);
+                var export = (NeonButton)typeof(MatchHistoryForm).GetField("export", any).GetValue(form);
+                var open = (NeonButton)typeof(MatchHistoryForm).GetField("open", any).GetValue(form);
+                Assert.Equal(open.Top, export.Top);
+                Assert.Equal(open.Top, clear.Top);
+                Assert.True(clear.Right < export.Left, "Apagar encosta no Exportar");
+                Assert.True(export.Right < open.Left, "Exportar encosta no Abrir");
+                Assert.True(open.Right <= open.Parent.ClientSize.Width);
+                foreach (NeonButton b in new[] { clear, export, open })
+                {
+                    Size needed = TextRenderer.MeasureText(b.Text, b.Font);
+                    Assert.True(needed.Width < b.Width, "texto cortado: " + b.Text);
+                }
+            }
+        }
+
+        [Fact]
         public void HistoryStatusLineFitsItsTextAndOnlyGrowsWhileOpen()
         {
             var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
@@ -454,8 +525,8 @@ namespace MouseModes.Tests
                 var status = (Label)typeof(MatchHistoryForm).GetField("status", field).GetValue(form);
                 var open = (Control)typeof(MatchHistoryForm).GetField("open", field).GetValue(form);
                 var clear = (Control)typeof(MatchHistoryForm).GetField("clear", field).GetValue(form);
-                float k = status.Width / 440f;
-                Func<string, int> needed = text => (int)Math.Ceiling(Theme.TextHeight(text, status.Font, 440) * k);
+                float k = status.Width / 480f;
+                Func<string, int> needed = text => (int)Math.Ceiling(Theme.TextHeight(text, status.Font, 480) * k);
                 List<MatchRecord> two = MatchHistory.Load();
 
                 // "2 partidas guardadas.": a linha tem a altura do texto (não a das 3 linhas do caso mais longo).

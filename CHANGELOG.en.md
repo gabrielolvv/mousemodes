@@ -4,6 +4,16 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Export matches to a spreadsheet:** in Previous matches, the **Export spreadsheet** button saves every kept match to
+  a CSV file, one per line, from the oldest to the newest. It has the date, game, duration, average FPS, 1% and 0.1%
+  low, stutters (total and per hour), ping, jitter, loss, CPU and the settings each match had. The separator and
+  decimal mark follow the Windows region, so Excel opens it right with a double click. The window got a bit wider so
+  the three buttons fit.
+
 ## 1.25.0
 
 ### New
