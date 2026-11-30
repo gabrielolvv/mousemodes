@@ -5,6 +5,16 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Tendência por jogo:** em Partidas anteriores, filtrando um jogo com pelo menos duas partidas medidas, aparece um
+  gráfico do FPS médio (linha) e do 1% low (faixa) partida a partida, das últimas 30, da mais antiga para a mais nova.
+  Passar o mouse mostra a data e os números de cada uma. A lista fica logo abaixo, um pouco mais curta.
+- **Queda no aviso do fim da partida:** se a partida ficou 15% ou mais abaixo do FPS habitual do jogo (a mediana das
+  últimas 10 partidas dele com o mesmo limite de FPS, a partir de 3), o aviso do Raio-X diz isso na primeira linha.
+
 ## 1.28.0
 
 ### Novidades

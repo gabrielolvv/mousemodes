@@ -630,6 +630,43 @@ namespace MouseModes.Tests
         }
 
         [Fact]
+        public void FilteringAGameShowsItsTrendAboveAShorterList()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchHistory.Save(Match("cs2", t, fps: 130));
+            MatchHistory.Save(Match("cs2", t.AddHours(1), fps: 150));
+            MatchHistory.Save(Match("r5apex", t.AddHours(2), fps: 140));
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+            using (var form = new MatchHistoryForm(new AppConfig(), null, null))
+            {
+                var host = (Control)typeof(MatchHistoryForm).GetField("listHost", any).GetValue(form);
+                var legend = (Control)typeof(MatchHistoryForm).GetField("trendLegend", any).GetValue(form);
+                var filter = (Control)typeof(MatchHistoryForm).GetField("filter", any).GetValue(form);
+                Rectangle full = host.Bounds;
+                Assert.False(form.TrendVisible); // todos os jogos: sem tendência
+
+                form.SetGameFilter("cs2");
+                Assert.True(form.TrendVisible);
+                Assert.Equal(2, form.Trend.Count);
+                Assert.True(form.Trend.Top > filter.Bottom);
+                Assert.True(legend.Top >= form.Trend.Bottom);
+                Assert.True(host.Top > legend.Bottom, "a lista encosta na tendência");
+                Assert.Equal(full.Bottom, host.Bottom); // a lista encolhe por cima; a janela não muda
+                Assert.Equal(full.Left, host.Left);
+
+                form.SetGameFilter("r5apex"); // uma partida só: nada para ver em tendência
+                Assert.False(form.TrendVisible);
+                Assert.Equal(full, host.Bounds);
+
+                form.SetGameFilter("cs2");
+                form.SetGameFilter(null);
+                Assert.False(form.TrendVisible);
+                Assert.Equal(full, host.Bounds);
+            }
+        }
+
+        [Fact]
         public void FilterButtonSitsBetweenTheIntroAndTheList()
         {
             MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));

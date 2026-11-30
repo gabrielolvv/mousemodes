@@ -565,10 +565,15 @@ namespace MouseModes
             if (report == null) return; // curta demais
             lastReport = report;
             lastRecord = MatchRecord.From(report, matchSettings ?? MatchSettings.From(cfg, report.Game), DateTime.UtcNow);
+            FpsDrop drop = null;
             if (cfg.KeepMatchHistory && MatchHistory.Save(lastRecord) != null)
             {
                 historyItem.Enabled = true;
-                if (historyForm != null && !historyForm.IsDisposed) historyForm.Fill(MatchHistory.Load());
+                List<MatchRecord> history = MatchHistory.Load();
+                if (historyForm != null && !historyForm.IsDisposed) historyForm.Fill(history);
+                // Bem abaixo do habitual deste jogo (com o mesmo limite de FPS): vai na primeira linha do aviso.
+                drop = MatchTrend.Drop(history, lastRecord);
+                if (drop != null) Log.Info(L.T("Tendência: ", "Trend: ") + drop.Text());
             }
             reportItem.Enabled = true;
 
@@ -607,9 +612,11 @@ namespace MouseModes
             bool badNetwork = net != null && net.Verdict != NetVerdict.Stable;
             bool stutters = frames != null && frames.StutterCount > 0;
             bool throttled = cpu != null && cpu.Limited;
-            if ((report.Culprits.Count == 0 && !badNetwork && !stutters && !throttled) || !cfg.ShowNotifications) return;
-            // Em ordem de importância: o que pesou em segundo plano (é o que dá para resolver), as travadinhas, a rede e o processador.
+            if ((report.Culprits.Count == 0 && !badNetwork && !stutters && !throttled && drop == null) || !cfg.ShowNotifications) return;
+            // Em ordem de importância: a queda em relação ao habitual (o resumo da partida), o que pesou em segundo plano (é
+            // o que dá para resolver), as travadinhas, a rede e o processador.
             var body = new List<string>();
+            if (drop != null) body.Add(drop.Text());
             if (report.Culprits.Count > 0)
             {
                 Culprit top = report.Culprits[0];
