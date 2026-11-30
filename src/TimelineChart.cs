@@ -238,12 +238,12 @@ namespace MouseModes
             return labels;
         }
 
-        private static string Whole(double value)
+        internal static string Whole(double value)
         {
             return Math.Round(value).ToString(CultureInfo.InvariantCulture);
         }
 
-        private static string Minutes(double minutes)
+        internal static string Minutes(double minutes)
         {
             return ((int)Math.Floor(minutes)).ToString(CultureInfo.InvariantCulture);
         }
@@ -301,13 +301,7 @@ namespace MouseModes
             // porque os algarismos da fonte Num são proporcionais e um valor do meio pode ser mais largo que o do topo.
             List<string> fpsLabels = hasFps ? GridLabels(fpsTop, fpsStep, FpsUnit, true) : new List<string>();
             List<string> pingLabels = hasPing ? GridLabels(pingTop, pingStep, PingUnit, false) : new List<string>();
-            float gutter = 0;
-            using (var format = LabelFormat())
-            {
-                foreach (string label in fpsLabels) gutter = Math.Max(gutter, g.MeasureString(label, valueFont, PointF.Empty, format).Width);
-                foreach (string label in pingLabels) gutter = Math.Max(gutter, g.MeasureString(label, valueFont, PointF.Empty, format).Width);
-            }
-            gutter = Math.Max(Gutter * k / 2, (float)Math.Ceiling(gutter) + 1 * k + GutterGap * k);
+            float gutter = GutterFor(g, valueFont, k, fpsLabels, pingLabels);
 
             RectangleF fpsBand, pingBand, axis;
             Bands(bounds, k, gutter, hasFps, hasPing, out fpsBand, out pingBand, out axis);
@@ -348,11 +342,11 @@ namespace MouseModes
                 DrawPing(g, pingBand, pingTop, half, k);
             }
 
-            DrawAxis(g, bounds, axis, axisFont, k);
+            DrawTimeAxis(g, bounds, axis, axisFont, k, total);
             if (withHover && hover >= 0 && hover < timeline.Points.Count) DrawHover(g, bounds, timeline.Points[hover], main, fpsBand, pingBand, k);
         }
 
-        private const string FpsUnit = " FPS", PingUnit = " ms";
+        internal const string FpsUnit = " FPS", PingUnit = " ms";
 
         /// <summary>Rótulo da grade: uma linha, sem reticências (a coluna da esquerda já foi medida com todos).</summary>
         private static StringFormat LabelFormat()
@@ -360,8 +354,21 @@ namespace MouseModes
             return new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.None };
         }
 
+        /// <summary>
+        /// Largura da coluna da esquerda (px do dispositivo): a do maior rótulo da grade ("180 FPS", "100 ms"). Todos são
+        /// medidos, porque os algarismos da fonte Num são proporcionais e um valor do meio pode ser mais largo que o do topo.
+        /// </summary>
+        internal static float GutterFor(Graphics g, Font font, float k, params List<string>[] labelSets)
+        {
+            float gutter = 0;
+            using (var format = LabelFormat())
+                foreach (List<string> labels in labelSets)
+                    foreach (string label in labels) gutter = Math.Max(gutter, g.MeasureString(label, font, PointF.Empty, format).Width);
+            return Math.Max(Gutter * k / 2, (float)Math.Ceiling(gutter) + 1 * k + GutterGap * k);
+        }
+
         /// <summary>Grade de 1 px nítida (FillRectangle) da base ao topo, com o valor de cada linha (menos o zero) à esquerda.</summary>
-        private static void Grid(Graphics g, RectangleF bounds, RectangleF band, double top, double step, Font font, List<string> labels, float k)
+        internal static void Grid(Graphics g, RectangleF bounds, RectangleF band, double top, double step, Font font, List<string> labels, float k)
         {
             float h = font.GetHeight(g);
             using (var grid = new SolidBrush(Theme.Decor))
@@ -476,8 +483,11 @@ namespace MouseModes
             return runs;
         }
 
-        /// <summary>Minutos no eixo de tempo: "0  10  20  30 min", sem passar das bordas do controle.</summary>
-        private void DrawAxis(Graphics g, RectangleF bounds, RectangleF axis, Font font, float k)
+        /// <summary>
+        /// Minutos no eixo de tempo: "0  10  20  30 min", sem passar das bordas do controle. O eixo vai de 0 (axis.X) a
+        /// total segundos (axis.Right), a mesma conta do X() de quem desenha.
+        /// </summary>
+        internal static void DrawTimeAxis(Graphics g, RectangleF bounds, RectangleF axis, Font font, float k, double total)
         {
             int maxLabels = Math.Max(2, (int)(axis.Width / (TimeLabelSpace * k)) + 1);
             int step = TimeStepMinutes(total, maxLabels);
@@ -490,7 +500,7 @@ namespace MouseModes
                     int minutes = i * step;
                     string text = minutes.ToString(CultureInfo.InvariantCulture) + (i == last ? " min" : "");
                     float w = g.MeasureString(text, font, PointF.Empty, format).Width;
-                    float x = X(minutes * 60.0) - w / 2;
+                    float x = axis.X + (float)(Math.Min(total, minutes * 60.0) / total) * axis.Width - w / 2;
                     x = Math.Max(bounds.X, Math.Min(bounds.Right - w, x));
                     g.DrawString(text, font, brush, x, axis.Y + 1 * k, format);
                 }
@@ -510,7 +520,12 @@ namespace MouseModes
             if (t.HasFps && !fpsBand.IsEmpty) Dot(g, x, Y(fpsBand, fpsTop, t.Fps), d, k, Theme.PaletteFor(Theme.PerfA).Fill);
             if (t.HasPing && !pingBand.IsEmpty) Dot(g, x, Y(pingBand, pingTop, t.Ping), d, k, Theme.DailyPalette.OnSurface);
 
-            string text = HoverText(t, timeline.BucketSeconds);
+            HoverLabel(g, bounds, x, top, HoverText(t, timeline.BucketSeconds), k);
+        }
+
+        /// <summary>O rótulo do ponto sob o mouse: à direita da linha vertical x, ou à esquerda se não cabe, sem sair de bounds.</summary>
+        internal static void HoverLabel(Graphics g, RectangleF bounds, float x, float top, string text, float k)
+        {
             Font font = Theme.UiSemibold(Theme.TypeScale.Caption);
             SizeF size;
             using (var format = new StringFormat(StringFormatFlags.NoWrap)) size = g.MeasureString(text, font, PointF.Empty, format);
@@ -524,7 +539,7 @@ namespace MouseModes
             Theme.DrawText(g, text, font, Theme.Text, box, StringAlignment.Center, StringAlignment.Center, false);
         }
 
-        private static void Dot(Graphics g, float x, float y, float d, float k, Color color)
+        internal static void Dot(Graphics g, float x, float y, float d, float k, Color color)
         {
             using (var ring = new SolidBrush(Theme.Surface)) g.FillEllipse(ring, x - d / 2 - 1.5f * k, y - d / 2 - 1.5f * k, d + 3 * k, d + 3 * k);
             using (var fill = new SolidBrush(color)) g.FillEllipse(fill, x - d / 2, y - d / 2, d, d);

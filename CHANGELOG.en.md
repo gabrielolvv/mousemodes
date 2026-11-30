@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Chart in Before and after:** in the X-ray, when the previous match of the same game also has the chart, the Before
+  and after card shows the FPS of both on the same minutes axis: this match in orange and the previous one in dashed
+  gray. Hovering shows both numbers for that stretch. Matches from older versions, without the chart, keep just the
+  numbers.
+
 ## 1.22.0
 
 ### New

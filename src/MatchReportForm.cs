@@ -464,6 +464,7 @@ namespace MouseModes
                 card.Controls.Add(row);
                 cy += 22;
             }
+            cy = AddComparisonChart(card, record, previous, cy);
             List<string> changes = MatchComparison.SettingChanges(record.Settings, previous.Settings);
             string settings = record.Settings == null || previous.Settings == null
                 ? L.T("Os ajustes de uma das partidas não foram guardados.", "The settings of one of the matches were not saved.")
@@ -476,6 +477,37 @@ namespace MouseModes
                                               "Map, server and scene also change these numbers: compare a few matches before concluding."),
                                     Pad, cy, Inner, Theme.TextSecondary, 8.5f);
             return EndCard(card, y, caveat.Bottom + 2);
+        }
+
+        /// <summary>
+        /// O FPS das duas partidas no tempo, debaixo dos números, com a legenda. Some quando uma delas não tem a série
+        /// (partida de versão antiga ou sem FPS medido). Devolve o cy seguinte.
+        /// </summary>
+        private static int AddComparisonChart(Card card, MatchRecord record, MatchRecord previous, int cy)
+        {
+            ComparisonSeries series = ComparisonSeries.Build(record.Timeline, record.DurationSeconds, previous.Timeline, previous.DurationSeconds);
+            if (series == null) return cy;
+            cy += 8;
+            var chart = new ComparisonChart { Location = new Point(Pad, cy), Size = new Size(Inner, ComparisonChart.PreferredHeight) };
+            chart.SetData(series);
+            card.Controls.Add(chart);
+            cy = chart.Bottom + 6;
+
+            List<LegendItem> items = ComparisonLegend();
+            var legend = new ChartLegend { Location = new Point(Pad, cy), Size = new Size(Inner, ChartLegend.HeightFor(items, Inner)) };
+            legend.SetItems(items);
+            card.Controls.Add(legend);
+            return legend.Bottom;
+        }
+
+        /// <summary>Os itens da legenda do gráfico do Antes e depois (as cores são as do ComparisonChart).</summary>
+        internal static List<LegendItem> ComparisonLegend()
+        {
+            return new List<LegendItem>
+            {
+                new LegendItem(L.T("Esta partida", "This match"), ComparisonChart.NowColor),
+                new LegendItem(L.T("Anterior", "Previous"), ComparisonChart.BeforeColor)
+            };
         }
 
         /// <summary>Um programa: nome, uso (o pico em âmbar só quando alto) e a ação à direita.</summary>
