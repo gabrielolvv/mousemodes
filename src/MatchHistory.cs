@@ -77,6 +77,26 @@ namespace MouseModes
         /// <summary>A partida no tempo, para o gráfico; null numa partida gravada antes dela existir (schema 1).</summary>
         public MatchTimeline Timeline { get; set; }
 
+        /// <summary>
+        /// Anotação da pessoa ("troquei o mouse", "servidor de SP"): uma linha, até NoteMaxLength; null = nenhuma.
+        /// Escrita no Raio-X, depois de a partida estar no histórico.
+        /// </summary>
+        public string Note { get; set; }
+
+        internal const int NoteMaxLength = 120;
+
+        /// <summary>A anotação como ela é guardada: uma linha só, sem espaços nas pontas, até NoteMaxLength; vazia = null.</summary>
+        internal static string CleanNote(string text)
+        {
+            if (text == null) return null;
+            var line = new StringBuilder(text.Length);
+            foreach (char c in text) line.Append(char.IsControl(c) ? ' ' : c);
+            string note = line.ToString().Trim();
+            while (note.Contains("  ")) note = note.Replace("  ", " ");
+            if (note.Length > NoteMaxLength) note = note.Substring(0, NoteMaxLength).TrimEnd();
+            return note.Length == 0 ? null : note;
+        }
+
         /// <summary>De onde foi lido (null se ainda não foi gravado).</summary>
         [XmlIgnore]
         public string FilePath { get; set; }
@@ -191,6 +211,41 @@ namespace MouseModes
             {
                 Log.Warn(L.T("Histórico das partidas: não deu para gravar (", "Match history: could not save (") + ex.Message + ")");
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Troca a anotação de uma partida já gravada e reescreve o arquivo dela (num .tmp ao lado, que toma o lugar de uma
+        /// vez). false se a partida não está no histórico ou se não deu para gravar; aí a anotação em memória não muda.
+        /// </summary>
+        public static bool SaveNote(MatchRecord record, string text)
+        {
+            if (record == null || string.IsNullOrEmpty(record.FilePath) || !File.Exists(record.FilePath)) return false;
+            string note = MatchRecord.CleanNote(text);
+            if (note == record.Note) return true;
+            string old = record.Note;
+            string tmp = record.FilePath + ".tmp";
+            try
+            {
+                record.Note = note;
+                var serializer = new XmlSerializer(typeof(MatchRecord));
+                using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+                {
+                    serializer.Serialize(stream, record);
+                    stream.Flush(true);
+                }
+                File.Replace(tmp, record.FilePath, null, true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                record.Note = old;
+                Log.Warn(L.T("Histórico das partidas: não deu para gravar a anotação (", "Match history: could not save the note (") + ex.Message + ")");
+                return false;
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 

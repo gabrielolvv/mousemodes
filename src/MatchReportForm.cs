@@ -59,6 +59,7 @@ namespace MouseModes
                 y = when.Bottom;
             }
             y += 12;
+            if (record != null && record.FilePath != null) y = AddNote(record, y);
 
             // Os números-chave numa faixa logo no alto.
             FrameReport frames = report.Frames;
@@ -107,6 +108,62 @@ namespace MouseModes
             ClientSize = new Size(480, close.Bottom + 20);
 
             FinishLayout();
+        }
+
+        // ---------------------------------------------------------------- anotação
+
+        private MatchRecord noteRecord;
+
+        /// <summary>O campo da anotação (só numa partida que está no histórico).</summary>
+        internal TextBox NoteBox { get; private set; }
+
+        /// <summary>A anotação mudou e foi gravada (Partidas anteriores redesenha a lista).</summary>
+        public event Action NoteSaved;
+
+        /// <summary>
+        /// Campo de uma linha para anotar a partida ("troquei o mouse"), com o exemplo enquanto vazio. Grava com Enter, ao
+        /// sair do campo e ao fechar a janela. Devolve o y seguinte.
+        /// </summary>
+        private int AddNote(MatchRecord record, int y)
+        {
+            noteRecord = record;
+            string example = L.T("Anotar algo desta partida (ex.: troquei o mouse)", "Note something about this match (e.g. new mouse)");
+            NoteBox = new TextBox
+            {
+                BorderStyle = BorderStyle.None,
+                Font = Theme.Ui(9.5f),
+                MaxLength = MatchRecord.NoteMaxLength,
+                Text = record.Note ?? "",
+                AccessibleName = L.T("Anotação da partida", "Match note")
+            };
+            var host = new FieldHost(NoteBox) { Location = new Point(Edge, y), Size = new Size(CardWidth, 36), Accent = Theme.PerfB, Placeholder = example };
+            Theme.CueBanner(NoteBox, example);
+            NoteBox.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                SaveNote();
+            };
+            NoteBox.Leave += (s, e) => SaveNote();
+            Controls.Add(host);
+            return host.Bottom + CardGap;
+        }
+
+        /// <summary>Grava a anotação se ela mudou. false se não deu (o arquivo da partida sumiu ou está preso).</summary>
+        internal bool SaveNote()
+        {
+            if (NoteBox == null || noteRecord == null) return true;
+            if (MatchRecord.CleanNote(NoteBox.Text) == noteRecord.Note) return true;
+            if (!MatchHistory.SaveNote(noteRecord, NoteBox.Text)) return false;
+            var handler = NoteSaved;
+            if (handler != null) handler();
+            return true;
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            SaveNote();
+            base.OnFormClosing(e);
         }
 
         // ---------------------------------------------------------------- copiar para compartilhar
@@ -471,10 +528,28 @@ namespace MouseModes
                     : L.T("Mudou desde a anterior: ", "Changed since the previous one: ") + string.Join("; ", changes.ToArray()) + ".";
             Label changedNote = CardText(card, settings, Pad, cy + 6, Inner, Theme.Text, 9f);
             cy = changedNote.Bottom + 6;
+            string notes = NotesLine(record, previous);
+            if (notes != null)
+            {
+                Label notesLabel = CardText(card, notes, Pad, cy, Inner, Theme.TextSecondary, 9f);
+                cy = notesLabel.Bottom + 6;
+            }
             Label caveat = CardText(card, L.T("Mapa, servidor e cena também mudam esses números: compare algumas partidas antes de concluir.",
                                               "Map, server and scene also change these numbers: compare a few matches before concluding."),
                                     Pad, cy, Inner, Theme.TextSecondary, 8.5f);
             return EndCard(card, y, caveat.Bottom + 2);
+        }
+
+        /// <summary>
+        /// As anotações das duas partidas no Antes e depois ("Anotações: esta “troquei o mouse”; anterior “mouse antigo”."),
+        /// só das que têm. null se nenhuma tem.
+        /// </summary>
+        internal static string NotesLine(MatchRecord record, MatchRecord previous)
+        {
+            var parts = new List<string>();
+            if (record != null && !string.IsNullOrEmpty(record.Note)) parts.Add(L.T("esta “", "this one “") + record.Note + "”");
+            if (previous != null && !string.IsNullOrEmpty(previous.Note)) parts.Add(L.T("anterior “", "previous “") + previous.Note + "”");
+            return parts.Count == 0 ? null : L.T("Anotações: ", "Notes: ") + string.Join("; ", parts.ToArray()) + ".";
         }
 
         /// <summary>Nome de jogo mais longo que isso encurta no cabeçalho do Antes e depois (o cabeçalho tem uma linha só).</summary>

@@ -686,7 +686,14 @@ namespace MouseModes
         {
             if (lastReport == null) return;
             if (reportForm != null && !reportForm.IsDisposed) reportForm.Close();
-            MatchRecord previous = lastRecord != null ? MatchHistory.Previous(MatchHistory.Load(), lastRecord) : null;
+            List<MatchRecord> history = MatchHistory.Load();
+            // A anotação pode ter sido escrita depois (em Partidas anteriores): a do disco é a que vale.
+            if (lastRecord != null && lastRecord.FilePath != null)
+            {
+                MatchRecord saved = history.Find(r => string.Equals(r.FilePath, lastRecord.FilePath, StringComparison.OrdinalIgnoreCase));
+                if (saved != null) lastRecord.Note = saved.Note;
+            }
+            MatchRecord previous = lastRecord != null ? MatchHistory.Previous(history, lastRecord) : null;
             reportForm = new MatchReportForm(lastReport, cfg, SaveConfig, lastRecord, previous);
             reportForm.Show();
             reportForm.Activate();
