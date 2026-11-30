@@ -42,6 +42,7 @@ namespace MouseModes
         private Label framesStatus;
         private NeonButton framesButton;
         private readonly HotkeyBox hotkeyBox;
+        private readonly HotkeyBox xrayBox;
 
         public event Action Saved;
         /// <summary>Salvar apertado, antes de as páginas gravarem no config.</summary>
@@ -161,6 +162,22 @@ namespace MouseModes
                 hotkeyBox.SetValue(mods, key);
             };
 
+            // Atalho do Raio-X: opcional (começa sem nenhum). Os dois campos recusam a combinação do outro.
+            var xrayLabel = SettingsLayout.Header(L.T("Atalho para abrir o Raio-X (opcional)", "Hotkey to open the X-ray (optional)"));
+            xrayBox = new HotkeyBox { AccessibleName = L.T("Atalho para abrir o Raio-X", "Hotkey to open the X-ray") };
+            uint xrayMods;
+            Keys xrayKey;
+            if (HotkeyWindow.TryParse(cfg.XrayHotkey, out xrayMods, out xrayKey)) xrayBox.SetValue(xrayMods, xrayKey);
+            else xrayBox.SetValue(0, Keys.None);
+            hotkeyBox.Conflict = (m, k) => SameAs(xrayBox, m, k, L.T("abrir o Raio-X", "open the X-ray"));
+            xrayBox.Conflict = (m, k) => SameAs(hotkeyBox, m, k, L.T("trocar de modo", "switch modes"));
+            var xrayHost = new FieldHost(xrayBox) { Location = new Point(SettingsGroup.Inset, 12), Size = new Size(inner - sideW - 8, 36), Accent = b };
+            var xrayNone = new NeonButton { Text = L.T("Nenhum", "None"), Location = new Point(SettingsLayout.Width - SettingsGroup.Inset - sideW, 12), Size = new Size(sideW, 36), AccentA = a, AccentB = b };
+            xrayNone.Click += (s, e) => xrayBox.SetValue(0, Keys.None);
+            var xrayNote = SettingsLayout.Caption(L.T("Abre o Raio-X da última partida de qualquer programa, sem passar pela bandeja.",
+                                                      "Opens the last match X-ray from any program, without going through the tray."), inner);
+            xrayNote.Location = new Point(SettingsGroup.Inset, xrayHost.Bottom + 8);
+
             // Caça-travadinhas: o Windows só deixa ler os quadros do jogo com a permissão do grupo "Performance Log Users".
             var framesLabel = SettingsLayout.Header(L.T("Caça-travadinhas (quadros do jogo)", "Stutter finder (game frames)"));
             const int framesTextW = inner - sideW - 16;
@@ -192,6 +209,7 @@ namespace MouseModes
             y = SettingsLayout.Place(generalPanel, 0, SettingsLayout.Header(L.T("Inicialização e avisos", "Startup and notices")),
                 SettingsLayout.Group(startWithWindows, restoreOnExit, notifications, monitorCheckRow));
             y = SettingsLayout.Place(generalPanel, y, hotkeyLabel, SettingsLayout.Group(SettingsLayout.Cell(60, hotkeyHost, hotkeyDefault)));
+            y = SettingsLayout.Place(generalPanel, y, xrayLabel, SettingsLayout.Group(SettingsLayout.Cell(xrayNote.Bottom + 12, xrayHost, xrayNone, xrayNote)));
             y = SettingsLayout.Place(generalPanel, y, framesLabel, SettingsLayout.Group(SettingsLayout.Cell(framesH, framesStatus, framesButton)));
             y = SettingsLayout.Place(generalPanel, y, maintenance, SettingsLayout.Group(
                 SettingsLayout.Cell(60, redoSetup),
@@ -589,6 +607,7 @@ namespace MouseModes
             cfg.MeasureNetwork = networkRow.Switch.Checked;
             cfg.KeepMatchHistory = historyRow.Switch.Checked;
             StoreHotkey(cfg, hotkeyBox.Mods, hotkeyBox.Key);
+            StoreXrayHotkey(cfg, xrayBox.Mods, xrayBox.Key);
             cfg.RestoreDailyOnExit = restoreOnExit.Switch.Checked;
             cfg.ShowNotifications = notifications.Switch.Checked;
 
@@ -639,6 +658,30 @@ namespace MouseModes
             {
                 cfg.CustomHotkey = HotkeyWindow.Format(mods, key);
             }
+            // O atalho do Raio-X igual ao novo (a configuração guiada não mostra o do Raio-X): fica sem ele.
+            uint xrayMods;
+            Keys xrayKey;
+            if (HotkeyWindow.TryParse(cfg.XrayHotkey, out xrayMods, out xrayKey) && xrayMods == mods && xrayKey == key) cfg.XrayHotkey = null;
+        }
+
+        /// <summary>
+        /// Grava o atalho do Raio-X: campo vazio = nenhum. Igual ao de trocar de modo (o botão Padrão desse pode ter
+        /// chegado nele depois) também fica nenhum: o Windows só deixaria um dos dois funcionar.
+        /// </summary>
+        internal static void StoreXrayHotkey(AppConfig cfg, uint mods, Keys key)
+        {
+            uint modeMods;
+            Keys modeKey;
+            if (!HotkeyWindow.TryParse(cfg.CustomHotkey, out modeMods, out modeKey)) HotkeyWindow.Choice(cfg.Hotkey, out modeMods, out modeKey);
+            bool none = key == Keys.None || HotkeyWindow.Validate(mods, key) != null || (mods == modeMods && key == modeKey);
+            cfg.XrayHotkey = none ? null : HotkeyWindow.Format(mods, key);
+        }
+
+        /// <summary>"Já é o atalho de …" quando a combinação é a do outro campo (vazio não conflita).</summary>
+        internal static string SameAs(HotkeyBox other, uint mods, Keys key, string otherName)
+        {
+            if (other == null || other.Key == Keys.None || other.Mods != mods || other.Key != key) return null;
+            return L.T("Já é o atalho de ", "Already the hotkey to ") + otherName + L.T("; escolha outro", "; pick another");
         }
 
         /// <summary>Divisória de 1 px (rodapé).</summary>
@@ -1637,6 +1680,12 @@ namespace MouseModes
         /// <summary>O que aparece agora (para os testes e a pintura).</summary>
         internal HotkeyBoxState State { get; private set; }
 
+        /// <summary>
+        /// Outro motivo para recusar uma combinação válida (null = nenhum): o campo do Raio-X e o de trocar de modo não
+        /// podem ter a mesma, porque o Windows só deixa um programa ficar com cada atalho.
+        /// </summary>
+        internal Func<uint, Keys, string> Conflict { get; set; }
+
         /// <summary>As teclas desenhadas como keycaps, ou null quando o campo mostra um texto.</summary>
         internal string[] ShownCaps { get { return caps; } }
 
@@ -1751,6 +1800,7 @@ namespace MouseModes
             }
 
             string problem = HotkeyWindow.Validate(mods, key);
+            if (problem == null && Conflict != null) problem = Conflict(mods, key);
             if (problem != null)
             {
                 Display(HotkeyBoxState.Problem, null, problem);

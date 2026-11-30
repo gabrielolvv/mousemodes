@@ -26,6 +26,8 @@ namespace MouseModes
         private readonly Timer gameTimer;
         private readonly Timer updateTimer;
         private readonly HotkeyWindow hotkey;
+        /// <summary>O atalho opcional que abre o Raio-X da última partida (outra janela invisível, outro registro).</summary>
+        private readonly HotkeyWindow xrayHotkey;
         private readonly System.Threading.RegisteredWaitHandle showWait;
         private readonly System.Threading.RegisteredWaitHandle quitWait;
         private readonly GameBooster booster = new GameBooster();
@@ -197,6 +199,9 @@ namespace MouseModes
             hotkey.Pressed += Toggle;
             bool hotkeyPreferred = hotkey.Register(cfg.Hotkey, cfg.CustomHotkey);
             mainForm.ShowHotkey(hotkey.ActiveCaps);
+            xrayHotkey = new HotkeyWindow();
+            xrayHotkey.Pressed += OpenReportFromHotkey;
+            bool xrayRegistered = RegisterXrayHotkey();
 
             // --- Abrir de novo o .exe traz esta janela em vez de abrir outra cópia ---
             if (showSignal != null)
@@ -258,6 +263,50 @@ namespace MouseModes
             if (!startHidden) ShowMain();
 
             if (!hotkeyPreferred) WarnHotkey(L.T("Atalho alterado", "Hotkey changed"));
+            else if (!xrayRegistered) WarnXrayHotkey(); // um aviso de cada vez: o do atalho de trocar de modo vem antes
+        }
+
+        /// <summary>Registra o atalho do Raio-X do config (ou solta, sem nenhum). False só se havia um e não deu.</summary>
+        private bool RegisterXrayHotkey()
+        {
+            uint mods;
+            Keys key;
+            if (!HotkeyWindow.TryParse(cfg.XrayHotkey, out mods, out key))
+            {
+                xrayHotkey.Unregister();
+                return true;
+            }
+            if (xrayHotkey.RegisterExact(mods, key))
+            {
+                Log.Info(L.T("Atalho do Raio-X: ", "X-ray hotkey: ") + HotkeyWindow.Describe(mods, key));
+                return true;
+            }
+            Log.Warn(L.T("Atalho do Raio-X ", "X-ray hotkey ") + HotkeyWindow.Describe(mods, key) +
+                     L.T(" já é usado por outro programa", " is already used by another program"));
+            return false;
+        }
+
+        private void WarnXrayHotkey()
+        {
+            uint mods;
+            Keys key;
+            if (!HotkeyWindow.TryParse(cfg.XrayHotkey, out mods, out key)) return;
+            ShowBalloon(L.T("Atalho do Raio-X em uso", "X-ray hotkey in use"),
+                HotkeyWindow.Describe(mods, key) + L.T(" já é usado por outro programa. Escolha outro em Configurações → Geral.",
+                                                       " is already used by another program. Pick another in Settings → General."), ToolTipIcon.Warning);
+        }
+
+        /// <summary>O atalho do Raio-X: abre o da última partida; sem nenhuma ainda, diz quando ele aparece.</summary>
+        private void OpenReportFromHotkey()
+        {
+            if (lastReport != null)
+            {
+                OpenReport();
+                return;
+            }
+            ShowBalloon(L.T("Raio-X da partida", "Match X-ray"),
+                L.T("Ainda não há partida: o Raio-X aparece ao fim de cada partida de pelo menos 2 minutos no Performance.",
+                    "No match yet: the X-ray shows up at the end of each match of at least 2 minutes in Performance."), ToolTipIcon.Info);
         }
 
         private void ShowMain()
@@ -1006,7 +1055,10 @@ namespace MouseModes
             autoItem.Checked = cfg.AutoSwitch;
             mainForm.ShowAuto(cfg.AutoSwitch);
             // Registra de novo sempre: o atalho pode ter mudado (opção fixa ou livre) ou ter ficado livre agora.
-            if (!hotkey.Register(cfg.Hotkey, cfg.CustomHotkey)) WarnHotkey(L.T("Atalho em uso", "Hotkey in use"));
+            bool modeHotkeyOk = hotkey.Register(cfg.Hotkey, cfg.CustomHotkey);
+            bool xrayHotkeyOk = RegisterXrayHotkey(); // sempre, mesmo se o de cima falhou
+            if (!modeHotkeyOk) WarnHotkey(L.T("Atalho em uso", "Hotkey in use"));
+            else if (!xrayHotkeyOk) WarnXrayHotkey(); // um aviso de cada vez
             mainForm.ShowHotkey(hotkey.ActiveCaps);
             // Só reavalia o jogo aberto se a troca automática acabou de ser ligada (como no menu). Senão o jogo que já
             // estava aberto não conta como "abriu agora": a escolha manual do Dia a dia continua valendo, e um jogo que
@@ -1486,6 +1538,7 @@ namespace MouseModes
 
             SaveConfig();
             hotkey.Dispose();
+            xrayHotkey.Dispose();
             foreach (Form f in new Form[] { setupForm, settingsForm, pollingForm, clickForm, aimForm, sensForm, dpiForm, reportForm, diagForm })
             {
                 if (f != null && !f.IsDisposed) f.Close();
