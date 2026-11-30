@@ -35,7 +35,7 @@ Para conferir que o instalador baixado é o mesmo que o GitHub gerou, compare o 
   sai versão nova, ele baixa o instalador da Release, confere o SHA-256 publicado nela e instala por cima, nunca
   durante o jogo: o app fecha, instala e abre de novo na bandeja em alguns segundos, com as mesmas configurações. Se
   algo não bater, ele não instala e só avisa. Dá para desligar em Ajustes → Privacidade (aí ele só avisa) ou procurar na
-  hora pelo ícone da bandeja → Procurar versão nova. Para atualizar à mão, baixe e rode o instalador de novo.
+  hora pelo ícone da bandeja → Manutenção → Procurar versão nova. Para atualizar à mão, baixe e rode o instalador de novo.
 - Para desinstalar: Configurações → Aplicativos instalados → MouseModes. O mouse e a energia voltam ao modo Dia a dia.
 
 ## O que cada modo faz
@@ -115,15 +115,15 @@ Tudo volta ao normal ao sair do Performance, ao fechar o app ou ao desligar o PC
   atalho. Serve para um botão do Stream Deck, um atalho na área de trabalho ou o Agendador de Tarefas. Se o app não
   estiver aberto, ele abre na bandeja já no modo pedido.
 - **Taxa do monitor**: avisa se algum monitor está abaixo do máximo (ex.: 60 Hz num de 144 Hz) e ajusta com um clique.
-- **Medidor de polling rate** e **teste de clique duplo** (switch gasto), lendo o mouse via Raw Input.
-- **Teste de mira e DPI** (tela inicial ou ícone da bandeja): 20 s de alvos. O app mede se você passa do alvo, se
+- **Medidor de polling rate** e **teste de clique duplo** (switch gasto), lendo o mouse via Raw Input (ícone da bandeja → Ferramentas do mouse).
+- **Teste de mira e DPI** (tela inicial ou ícone da bandeja → Ferramentas do mouse): 20 s de alvos. O app mede se você passa do alvo, se
   para antes, quantas correções faz e a precisão do clique, e sugere subir ou baixar o DPI no programa do mouse.
   Trocou o DPI? Faça de novo: as rodadas ficam lado a lado enquanto o app estiver aberto.
-- **Conversor de sensibilidade** (tela inicial → Sensibilidade, ou ícone da bandeja): digite a sensibilidade e o DPI
+- **Conversor de sensibilidade** (tela inicial → Sensibilidade, ou ícone da bandeja → Ferramentas do mouse): digite a sensibilidade e o DPI
   do seu jogo e veja o cm/360 (quanto o mouse anda para uma volta completa) e o valor que dá a mesma mira em CS2,
   Apex, TF2, Valorant, Overwatch 2 e Call of Duty. Trocou o DPI? Informe o novo e o app recalcula a sensibilidade de
   cada jogo para a mira não mudar. Para outro jogo, basta informar o yaw dele.
-- **DPI real do mouse** (conversor de sensibilidade → Medir o DPI real, ou ícone da bandeja): o sensor raramente
+- **DPI real do mouse** (conversor de sensibilidade → Medir o DPI real, ou ícone da bandeja → Ferramentas do mouse): o sensor raramente
   entrega o DPI anunciado. Com uma régua na mesa, segure o botão esquerdo no quadro, arraste o mouse em linha reta
   pela distância (10 cm) e solte; o app conta as leituras do sensor pelo Raw Input e mostra o DPI de verdade (ex.: 800
   no programa do mouse, 763 na régua). Depois, o conversor mostra a volta (cm/360) com o DPI real. A velocidade do
