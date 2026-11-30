@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Hotkey for the X-ray:** in Settings → General, below the mode-switch hotkey, a second optional hotkey opens the
+  last match X-ray from any program, without going through the tray. It starts with none. The two fields do not accept
+  the same combination, and if another program already uses the chosen one, the app says so. With no match yet, the
+  hotkey says when the X-ray shows up.
+
 ## 1.27.1
 
 ### Fixes

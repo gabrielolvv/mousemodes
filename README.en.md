@@ -119,7 +119,8 @@ Everything goes back to normal when you leave Performance, quit the app or shut 
   launchers and anti-cheat; if it gets it wrong, you can fix the name by hand.
 - **Global hotkey** (Settings → General): click the field and press the combination, with Ctrl or Alt (default:
   Ctrl+Alt+M). If another program already uses it, the app tries Ctrl+Alt+M, Ctrl+Shift+M, Ctrl+Alt+F12 and
-  Ctrl+Shift+F12 and shows on the main screen which one it got.
+  Ctrl+Shift+F12 and shows on the main screen which one it got. Optional, right below: a second hotkey that opens the
+  last match X-ray.
 - **Switch by command**: `MouseModes.exe --performance`, `--daily` or `--toggle` switches the mode of the running
   app, like the hotkey. Use it for a Stream Deck button, a desktop shortcut or Task Scheduler. If the app is not
   running, it opens in the tray already in that mode.

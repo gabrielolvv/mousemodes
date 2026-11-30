@@ -110,7 +110,7 @@ Tudo volta ao normal ao sair do Performance, ao fechar o app ou ao desligar o PC
   desinstaladores, launchers e anti-cheat; se errar, dá para corrigir o nome à mão.
 - **Atalho global** (Ajustes → Geral): clique no campo e aperte a combinação, com Ctrl ou Alt (padrão: Ctrl+Alt+M).
   Se ela já for usada por outro programa, o app tenta Ctrl+Alt+M, Ctrl+Shift+M, Ctrl+Alt+F12 e Ctrl+Shift+F12 e mostra
-  na tela inicial qual ficou.
+  na tela inicial qual ficou. Opcional, logo abaixo: um segundo atalho que abre o Raio-X da última partida.
 - **Troca por comando**: `MouseModes.exe --performance`, `--daily` ou `--toggle` troca o modo do app aberto, como o
   atalho. Serve para um botão do Stream Deck, um atalho na área de trabalho ou o Agendador de Tarefas. Se o app não
   estiver aberto, ele abre na bandeja já no modo pedido.

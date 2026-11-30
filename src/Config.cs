@@ -128,6 +128,12 @@ namespace MouseModes
         /// </summary>
         public string CustomHotkey { get; set; }
 
+        /// <summary>
+        /// Atalho global que abre o Raio-X da última partida ("Ctrl+Alt+X"), ou null = nenhum (o padrão). Sem opções de
+        /// reserva: se outro programa já usa, o app avisa e fica sem.
+        /// </summary>
+        public string XrayHotkey { get; set; }
+
         /// <summary>DPI que a pessoa informou no teste de mira (0 = não informado).</summary>
         public int AimTestDpi { get; set; }
 

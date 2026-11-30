@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Atalho para o Raio-X:** em Configurações → Geral, abaixo do atalho de trocar de modo, um segundo atalho opcional
+  abre o Raio-X da última partida de qualquer programa, sem passar pela bandeja. Começa sem nenhum. Os dois campos não
+  aceitam a mesma combinação, e se outro programa já usa a escolhida, o app avisa. Sem partida ainda, o atalho diz
+  quando o Raio-X aparece.
+
 ## 1.27.1
 
 ### Correções

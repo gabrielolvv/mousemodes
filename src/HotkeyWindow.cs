@@ -106,6 +106,20 @@ namespace MouseModes
             return false;
         }
 
+        /// <summary>
+        /// Registra exatamente este atalho (o do Raio-X), sem cair em outro. False se não é um atalho válido ou se outro
+        /// programa já usa; nos dois casos fica sem nenhum.
+        /// </summary>
+        public bool RegisterExact(uint mods, Keys key)
+        {
+            Unregister();
+            if (Validate(mods, key) != null) return false;
+            if (!RegisterHotKey(Handle, HotkeyId, mods | MOD_NOREPEAT, (uint)key)) return false;
+            registered = true;
+            ActiveCaps = Caps(mods, key);
+            return true;
+        }
+
         // ---- Atalho livre: "Ctrl+Alt+K" no config, "CTRL + ALT + K" na tela ----
 
         /// <summary>Modificadores e tecla de uma das opções fixas.</summary>
@@ -238,7 +252,8 @@ namespace MouseModes
             }
         }
 
-        private void Unregister()
+        /// <summary>Solta o atalho registrado (se houver).</summary>
+        public void Unregister()
         {
             if (!registered) return;
             UnregisterHotKey(Handle, HotkeyId);
