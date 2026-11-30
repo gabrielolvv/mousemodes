@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Ping no Antes e depois:** o gráfico da comparação ganhou uma faixa de ping embaixo do FPS, com as mesmas cores
+  (esta partida em laranja, a anterior em cinza tracejado). Passar o mouse mostra o FPS e o ping das duas naquele
+  trecho. Cada faixa só aparece quando as duas partidas têm aquela medida: com a rede desligada numa delas, fica só o
+  FPS; sem a permissão do Caça-travadinhas numa delas, fica só o ping.
+
 ## 1.24.0
 
 ### Novidades

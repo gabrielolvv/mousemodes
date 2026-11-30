@@ -12,13 +12,16 @@ namespace MouseModes.Tests
     /// </summary>
     public class ComparisonChartTests
     {
-        /// <summary>Uma partida de minutes em baldes de bucket s, com FPS fps (e sem quadros entre gapFrom e gapTo, em s).</summary>
-        private static MatchTimeline Timeline(double minutes, double bucket, float fps, double gapFrom = -1, double gapTo = -1)
+        /// <summary>
+        /// Uma partida de minutes em baldes de bucket s, com FPS fps (e sem quadros entre gapFrom e gapTo, em s) e ping
+        /// ping em todos os baldes (-1 = rede não medida).
+        /// </summary>
+        private static MatchTimeline Timeline(double minutes, double bucket, float fps, double gapFrom = -1, double gapTo = -1, int ping = 20)
         {
             var t = new MatchTimeline { BucketSeconds = bucket };
             for (double at = 0; at < minutes * 60; at += bucket)
             {
-                var p = new TimelinePoint { At = at, Ping = 20 };
+                var p = new TimelinePoint { At = at, Ping = ping };
                 if (!(at >= gapFrom && at < gapTo))
                 {
                     p.Fps = fps;
@@ -133,14 +136,54 @@ namespace MouseModes.Tests
         }
 
         [Fact]
-        public void NoChartWithoutFpsInBothMatches()
+        public void NoChartWithoutAMeasureInBothMatches()
         {
             MatchTimeline fps = Timeline(20, 10, 150);
-            MatchTimeline pingOnly = Timeline(20, 10, 150, 0, 99999);
             Assert.Null(ComparisonSeries.Build(fps, 1200, null, 1200));          // a anterior é de uma versão sem a série
             Assert.Null(ComparisonSeries.Build(null, 1200, fps, 1200));
-            Assert.Null(ComparisonSeries.Build(fps, 1200, pingOnly, 1200));      // sem a permissão do Caça-travadinhas
             Assert.Null(ComparisonSeries.Build(fps, 1200, new MatchTimeline { BucketSeconds = 5 }, 1200));
+            // Uma só com FPS e a outra só com ping: nada em comum.
+            MatchTimeline fpsNoPing = Timeline(20, 10, 150, ping: TimelinePoint.NoPing);
+            MatchTimeline pingNoFps = Timeline(20, 10, 150, 0, 99999);
+            Assert.Null(ComparisonSeries.Build(fpsNoPing, 1200, pingNoFps, 1200));
+        }
+
+        [Fact]
+        public void EachBandOnlyWhenBothMatchesHaveIt()
+        {
+            // Sem a permissão do Caça-travadinhas numa delas: só o ping.
+            ComparisonSeries pingOnly = ComparisonSeries.Build(Timeline(20, 10, 150), 1200, Timeline(20, 10, 150, 0, 99999), 1200);
+            Assert.NotNull(pingOnly);
+            Assert.False(pingOnly.HasFps);
+            Assert.True(pingOnly.HasPing);
+            Assert.True(float.IsNaN(pingOnly.Now[3])); // o FPS desta não vai sozinho para o gráfico
+            Assert.Equal(ComparisonChart.PreferredHeight, ComparisonChart.HeightFor(pingOnly));
+
+            // Rede desligada numa delas: só o FPS.
+            ComparisonSeries fpsOnly = ComparisonSeries.Build(Timeline(20, 10, 150), 1200, Timeline(20, 10, 120, ping: TimelinePoint.NoPing), 1200);
+            Assert.True(fpsOnly.HasFps);
+            Assert.False(fpsOnly.HasPing);
+            Assert.True(float.IsNaN(fpsOnly.NowPing[3]));
+            Assert.Equal(ComparisonChart.PreferredHeight, ComparisonChart.HeightFor(fpsOnly));
+
+            // As duas medidas nas duas: as duas faixas, e o gráfico mais alto.
+            ComparisonSeries both = ComparisonSeries.Build(Timeline(20, 10, 150, ping: 18), 1200, Timeline(20, 10, 120, ping: 31), 1200);
+            Assert.True(both.HasFps && both.HasPing);
+            Assert.Equal(18, both.NowPing[3]);
+            Assert.Equal(31, both.BeforePing[3]);
+            Assert.Equal(ComparisonChart.HeightWithPing, ComparisonChart.HeightFor(both));
+            Assert.True(ComparisonChart.HeightWithPing > ComparisonChart.PreferredHeight);
+        }
+
+        [Fact]
+        public void PingIsTheAverageOfTheBucketsInsideIt()
+        {
+            var t = new MatchTimeline { BucketSeconds = 5 };
+            int[] ping = { 20, 30, TimelinePoint.NoPing, 40, 50, 60 };
+            for (int i = 0; i < ping.Length; i++) t.Points.Add(new TimelinePoint { At = i * 5, Ping = ping[i] });
+            float[] r = ComparisonSeries.ResamplePing(t, 15, 2);
+            Assert.Equal(25, r[0]); // o balde sem ping não conta
+            Assert.Equal(50, r[1]);
         }
 
         [Fact]
@@ -161,13 +204,17 @@ namespace MouseModes.Tests
             var s = new ComparisonSeries
             {
                 BucketSeconds = 60,
-                TotalSeconds = 180,
-                Now = new[] { 143.4f, float.NaN, float.NaN },
-                Before = new[] { 120f, 118f, float.NaN }
+                TotalSeconds = 240,
+                Now = new[] { 143.4f, float.NaN, float.NaN, float.NaN },
+                Before = new[] { 120f, 118f, float.NaN, float.NaN },
+                NowPing = new[] { 21f, float.NaN, 19.6f, float.NaN },
+                BeforePing = new[] { 25f, 24f, float.NaN, float.NaN }
             };
-            Assert.Equal("0 min · " + L.T("esta", "this") + " 143 FPS · " + L.T("anterior", "previous") + " 120 FPS", ComparisonChart.HoverText(s, 0));
-            Assert.Equal("1 min · " + L.T("anterior", "previous") + " 118 FPS", ComparisonChart.HoverText(s, 1));
-            Assert.Equal("2 min · " + L.T("sem quadros medidos", "no frames measured"), ComparisonChart.HoverText(s, 2));
+            string now = L.T("esta", "this"), before = L.T("anterior", "previous");
+            Assert.Equal("0 min · " + now + " 143 FPS, 21 ms · " + before + " 120 FPS, 25 ms", ComparisonChart.HoverText(s, 0));
+            Assert.Equal("1 min · " + before + " 118 FPS, 24 ms", ComparisonChart.HoverText(s, 1));
+            Assert.Equal("2 min · " + now + " 20 ms", ComparisonChart.HoverText(s, 2));
+            Assert.Equal("3 min · " + L.T("sem medida", "not measured"), ComparisonChart.HoverText(s, 3));
         }
 
         [Fact]
@@ -194,13 +241,15 @@ namespace MouseModes.Tests
         [Fact]
         public void ScreenReaderGetsBothMatchesInWords()
         {
-            ComparisonSeries s = ComparisonSeries.Build(Timeline(20, 10, 150, 300, 400), 1200, Timeline(20, 10, 120), 1200);
+            ComparisonSeries s = ComparisonSeries.Build(Timeline(20, 10, 150, 300, 400, 18), 1200, Timeline(20, 10, 120, ping: 31), 1200);
             using (var chart = new ComparisonChart())
             {
                 chart.SetData(s);
                 string text = chart.AccessibleDescription;
                 Assert.Contains(L.T("Esta partida: média 150 FPS", "This match: average 150 FPS"), text);
                 Assert.Contains(L.T("Anterior: média 120 FPS", "Previous: average 120 FPS"), text);
+                Assert.Contains(L.T("ping mediano 18 ms", "median ping 18 ms"), text);
+                Assert.Contains(L.T("ping mediano 31 ms", "median ping 31 ms"), text);
                 int both = 0;
                 for (int i = 0; i < s.Count; i++) if (!float.IsNaN(s.Now[i])) both++;
                 Assert.Contains(L.T(both + " de " + both + " trechos", both + " of " + both + " stretches"), text);
@@ -219,6 +268,7 @@ namespace MouseModes.Tests
                 ComparisonChart chart = Assert.Single(Find<ComparisonChart>(form));
                 Control card = chart.Parent;
                 Assert.IsType<Card>(card);
+                Assert.Equal(ComparisonChart.HeightWithPing, chart.Height); // as duas têm FPS e ping
                 Assert.True(chart.Right <= card.Width && chart.Bottom <= card.Height);
 
                 // A legenda dele fica logo abaixo, no mesmo cartão, e cabe nele.

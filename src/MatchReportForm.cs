@@ -480,15 +480,16 @@ namespace MouseModes
         }
 
         /// <summary>
-        /// O FPS das duas partidas no tempo, debaixo dos números, com a legenda. Some quando uma delas não tem a série
-        /// (partida de versão antiga ou sem FPS medido). Devolve o cy seguinte.
+        /// O FPS e o ping das duas partidas no tempo, debaixo dos números, com a legenda. Cada faixa só aparece se as duas
+        /// partidas têm aquela medida; o gráfico some quando não há nenhuma em comum (partida de versão antiga, sem FPS
+        /// nem ping). Devolve o cy seguinte.
         /// </summary>
         private static int AddComparisonChart(Card card, MatchRecord record, MatchRecord previous, int cy)
         {
             ComparisonSeries series = ComparisonSeries.Build(record.Timeline, record.DurationSeconds, previous.Timeline, previous.DurationSeconds);
             if (series == null) return cy;
             cy += 8;
-            var chart = new ComparisonChart { Location = new Point(Pad, cy), Size = new Size(Inner, ComparisonChart.PreferredHeight) };
+            var chart = new ComparisonChart { Location = new Point(Pad, cy), Size = new Size(Inner, ComparisonChart.HeightFor(series)) };
             chart.SetData(series);
             card.Controls.Add(chart);
             cy = chart.Bottom + 6;

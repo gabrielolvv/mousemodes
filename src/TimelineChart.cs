@@ -251,7 +251,7 @@ namespace MouseModes
         // ---------------------------------------------------------------- desenho
 
         /// <summary>As faixas (px do dispositivo): FPS em cima, ping embaixo; a que não tem dado some e a outra fica com o espaço.</summary>
-        private static void Bands(RectangleF bounds, float k, float gutter, bool fps, bool ping, out RectangleF fpsBand, out RectangleF pingBand, out RectangleF axis)
+        internal static void Bands(RectangleF bounds, float k, float gutter, bool fps, bool ping, out RectangleF fpsBand, out RectangleF pingBand, out RectangleF axis)
         {
             float x = bounds.X + gutter, w = Math.Max(1, bounds.Right - x - RightPad * k);
             float top = bounds.Y + TopPad * k;
