@@ -52,9 +52,11 @@ namespace MouseModes
             const int width = 480, itemHeight = 34, visibleItems = 9;
 
             Label intro = MeasuredNote(L.T("O Raio-X das últimas " + MatchHistory.MaxRecords + " partidas, guardado só neste PC. Abra uma para ver o " +
-                                           "relatório e a comparação com a anterior do mesmo jogo.",
+                                           "relatório e a comparação com a anterior do mesmo jogo, ou escolha duas (Ctrl + clique) para " +
+                                           "comparar uma com a outra.",
                                            "The X-ray of the last " + MatchHistory.MaxRecords + " matches, kept only on this PC. Open one to see the " +
-                                           "report and the comparison with the previous match of the same game."),
+                                           "report and the comparison with the previous match of the same game, or pick two (Ctrl + click) " +
+                                           "to compare them with each other."),
                                        20, 56, width, Theme.TextSecondary, 9f);
             Controls.Add(intro);
 
@@ -79,6 +81,8 @@ namespace MouseModes
                 BorderStyle = BorderStyle.None,
                 IntegralHeight = true,
                 DrawMode = DrawMode.OwnerDrawFixed,
+                // Duas partidas (Ctrl + clique, Shift + setas) viram uma comparação; o Abrir vira Comparar.
+                SelectionMode = SelectionMode.MultiExtended,
                 ItemHeight = itemHeight,
                 Font = Theme.Ui(10f)
             };
@@ -87,7 +91,7 @@ namespace MouseModes
             list.DrawItem += DrawItem;
             list.DoubleClick += (s, e) => OpenSelected();
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenSelected(); } };
-            list.SelectedIndexChanged += (s, e) => { list.Invalidate(); open.Enabled = list.SelectedIndex >= 0; open.Invalidate(); };
+            list.SelectedIndexChanged += (s, e) => { list.Invalidate(); UpdateOpenButton(); };
             listHost = new FieldHost(list) { Location = new Point(20, filter.Bottom + 8), Size = new Size(width, itemHeight * visibleItems + 20), Accent = Theme.PerfB };
 
             // Tendência do jogo filtrado: aparece no alto do espaço da lista (que encolhe) só com um jogo escolhido e pelo
@@ -152,9 +156,10 @@ namespace MouseModes
         /// </summary>
         internal void Fill(List<MatchRecord> newestFirst)
         {
-            // A partida selecionada continua selecionada (uma partida nova chegando com a janela aberta não troca a
-            // seleção por baixo do Abrir). O histórico é relido do disco: a mesma partida é o mesmo arquivo.
-            MatchRecord selected = list.SelectedIndex >= 0 && list.SelectedIndex < records.Count ? records[list.SelectedIndex] : null;
+            // As partidas selecionadas continuam selecionadas (uma partida nova chegando com a janela aberta não troca a
+            // seleção por baixo do Abrir, nem desfaz as duas escolhidas para comparar). O histórico é relido do disco: a
+            // mesma partida é o mesmo arquivo.
+            List<MatchRecord> selected = SelectedRecords();
             all = newestFirst ?? new List<MatchRecord>();
             if (gameFilter != null && !all.Exists(r => SameGame(r.Game, gameFilter))) gameFilter = null;
             records = Filter(all, gameFilter);
@@ -166,9 +171,19 @@ namespace MouseModes
             list.Items.Clear();
             foreach (MatchRecord r in records) list.Items.Add(r);
             list.EndUpdate();
-            if (records.Count > 0) list.SelectedIndex = Math.Max(0, IndexOf(records, selected));
-            open.Enabled = list.SelectedIndex >= 0; // esvaziar a lista nem sempre avisa a troca de seleção
-            open.Invalidate();
+            if (records.Count > 0)
+            {
+                bool kept = false;
+                foreach (MatchRecord r in selected)
+                {
+                    int i = IndexOf(records, r);
+                    if (i < 0) continue;
+                    list.SetSelected(i, true);
+                    kept = true;
+                }
+                if (!kept) list.SelectedIndex = 0;
+            }
+            UpdateOpenButton(); // esvaziar a lista nem sempre avisa a troca de seleção
             clear.Enabled = all.Count > 0;
             clear.Invalidate();
             export.Enabled = records.Count > 0;
@@ -387,13 +402,55 @@ namespace MouseModes
             ListPainter.Draw(e, ItemText(r), (e.State & DrawItemState.Selected) != 0, ItemTag(r), Theme.PerfA, Theme.PerfB);
         }
 
+        /// <summary>As partidas selecionadas, na ordem da lista.</summary>
+        internal List<MatchRecord> SelectedRecords()
+        {
+            var selected = new List<MatchRecord>();
+            foreach (int i in list.SelectedIndices)
+                if (i >= 0 && i < records.Count) selected.Add(records[i]);
+            return selected;
+        }
+
+        /// <summary>Uma partida: Abrir. Duas: Comparar. Nenhuma ou três ou mais: o botão desliga.</summary>
+        private void UpdateOpenButton()
+        {
+            int count = list.SelectedIndices.Count;
+            string text = count == 2 ? L.T("Comparar", "Compare") : L.T("Abrir", "Open");
+            open.Enabled = count == 1 || count == 2;
+            if (open.Text != text)
+            {
+                open.Text = text;
+                open.AccessibleName = text;
+            }
+            open.Invalidate();
+        }
+
+        /// <summary>
+        /// O que abrir com estas partidas selecionadas: uma, ela e a anterior do mesmo jogo; duas, a mais nova e a outra
+        /// (de qualquer data e de qualquer jogo). false com nenhuma ou com três ou mais.
+        /// </summary>
+        internal static bool Pair(List<MatchRecord> selected, List<MatchRecord> all, out MatchRecord shown, out MatchRecord compared)
+        {
+            shown = compared = null;
+            if (selected == null || selected.Count < 1 || selected.Count > 2) return false;
+            if (selected.Count == 1)
+            {
+                shown = selected[0];
+                compared = MatchHistory.Previous(all, shown);
+                return true;
+            }
+            bool firstIsNewer = selected[0].Ended >= selected[1].Ended;
+            shown = firstIsNewer ? selected[0] : selected[1];
+            compared = firstIsNewer ? selected[1] : selected[0];
+            return true;
+        }
+
         private void OpenSelected()
         {
-            int i = list.SelectedIndex;
-            if (i < 0 || i >= records.Count) return;
-            MatchRecord record = records[i];
+            MatchRecord record, other;
+            if (!Pair(SelectedRecords(), all, out record, out other)) return;
             if (reportForm != null && !reportForm.IsDisposed) reportForm.Close();
-            reportForm = new MatchReportForm(record.ToReport(), cfg, changed, record, MatchHistory.Previous(all, record));
+            reportForm = new MatchReportForm(record.ToReport(), cfg, changed, record, other);
             reportForm.Show(this);
             reportForm.Activate();
         }

@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Compare any two matches:** in Previous matches, pick two with Ctrl + click (or Shift + arrows) and **Open** becomes
+  **Compare**. It opens the X-ray of the newer one with the Before and after against the other, from any date and even
+  another game (the card header says which). With one it works as before: the comparison is with the previous match of
+  the same game. The two picked stay picked when a new match arrives.
+
 ## 1.29.0
 
 ### New

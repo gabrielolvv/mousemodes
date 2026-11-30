@@ -442,9 +442,7 @@ namespace MouseModes
                 return first.Bottom + CardGap;
             }
             int cy;
-            Card card = StartCard(L.T("Antes e depois", "Before and after"),
-                                  L.T("anterior: ", "previous: ") + previous.When() + " · " + MatchReport.FormatDuration(TimeSpan.FromSeconds(previous.DurationSeconds)),
-                                  out cy);
+            Card card = StartCard(L.T("Antes e depois", "Before and after"), ComparedWith(record, previous), out cy);
             foreach (ComparisonLine line in MatchComparison.Results(record, previous))
             {
                 Match m = Delta.Match(line.Text);
@@ -477,6 +475,24 @@ namespace MouseModes
                                               "Map, server and scene also change these numbers: compare a few matches before concluding."),
                                     Pad, cy, Inner, Theme.TextSecondary, 8.5f);
             return EndCard(card, y, caveat.Bottom + 2);
+        }
+
+        /// <summary>Nome de jogo mais longo que isso encurta no cabeçalho do Antes e depois (o cabeçalho tem uma linha só).</summary>
+        internal const int ComparedGameMaxChars = 12;
+
+        /// <summary>
+        /// O cabeçalho da outra partida no Antes e depois: "anterior: 20/11 18:00 · 22 min". Se ela é de outro jogo (duas
+        /// escolhidas em Partidas anteriores), o nome dele vai no lugar da duração, que não caberia junto:
+        /// "anterior: r5apex · 20/11 18:00".
+        /// </summary>
+        internal static string ComparedWith(MatchRecord record, MatchRecord previous)
+        {
+            if (!string.Equals(record.Game, previous.Game, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(previous.Game))
+            {
+                string game = previous.Game.Length > ComparedGameMaxChars ? previous.Game.Substring(0, ComparedGameMaxChars - 1) + "…" : previous.Game;
+                return L.T("anterior: ", "previous: ") + game + " · " + previous.When();
+            }
+            return L.T("anterior: ", "previous: ") + previous.When() + " · " + MatchReport.FormatDuration(TimeSpan.FromSeconds(previous.DurationSeconds));
         }
 
         /// <summary>
