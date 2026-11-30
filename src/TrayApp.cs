@@ -50,6 +50,8 @@ namespace MouseModes
         private readonly ForegroundWatcher foreground;
 
         private SettingsForm settingsForm;
+        private SetupForm setupForm;
+        private bool setupOffered; // a primeira configuração já abriu sozinha nesta execução
         private PollingRateForm pollingForm;
         private ClickTestForm clickForm;
         private AimTestForm aimForm;
@@ -269,6 +271,19 @@ namespace MouseModes
             if (mainForm.IsDisposed) return;
             RefreshMonitors();
             mainForm.ShowAndFocus();
+            // Instalação nova: a primeira vez que a janela aparece (aberta com o Windows, só quando a pessoa abrir), o
+            // assistente abre por cima dela, uma vez. Com os Ajustes abertos espera: um Salvar deles depois do
+            // assistente gravaria por cima as escolhas dele.
+            if (cfg.SetupPending && !setupOffered && !Open(settingsForm))
+            {
+                setupOffered = true;
+                OpenSetup();
+            }
+        }
+
+        private static bool Open(Form form)
+        {
+            return form != null && !form.IsDisposed;
         }
 
         private void OnHiddenToTray()
@@ -955,6 +970,13 @@ namespace MouseModes
                 settingsForm.Activate();
                 return;
             }
+            // Com o assistente aberto, os Ajustes leriam o config de antes dele e o Salvar desfaria as escolhas: o
+            // assistente vem para a frente (Pular ou Concluir libera os Ajustes).
+            if (Open(setupForm))
+            {
+                setupForm.Activate();
+                return;
+            }
 
             // No Dia a dia, a página mostra o mouse de agora do Windows (não o guardado na última troca de modo).
             if (modes.Current == Mode.DiaADia) modes.SyncDailyFromWindows();
@@ -964,24 +986,10 @@ namespace MouseModes
                 // E de novo ao salvar: o que a pessoa mudou no Windows com a janela aberta não volta atrás.
                 if (modes.Current == Mode.DiaADia) modes.SyncDailyFromWindows();
             };
-            settingsForm.Saved += () =>
-            {
-                bool autoTurnedOn = cfg.AutoSwitch && !autoItem.Checked; // o menu ainda mostra a de antes de salvar
-                autoItem.Checked = cfg.AutoSwitch;
-                mainForm.ShowAuto(cfg.AutoSwitch);
-                // Registra de novo sempre: o atalho pode ter mudado (opção fixa ou livre) ou ter ficado livre agora.
-                if (!hotkey.Register(cfg.Hotkey, cfg.CustomHotkey)) WarnHotkey(L.T("Atalho em uso", "Hotkey in use"));
-                mainForm.ShowHotkey(hotkey.ActiveCaps);
-                // Só reavalia o jogo aberto se a troca automática acabou de ser ligada (como no menu). Senão o jogo que já
-                // estava aberto não conta como "abriu agora": a escolha manual do Dia a dia continua valendo, e um jogo que
-                // saiu da lista conta como fechado (o Performance que ele ligou sozinho sai).
-                if (autoTurnedOn) gameWasRunning = false;
-                modes.Apply(modes.Current, L.T("Configurações salvas", "Settings saved"));
-                RefreshMonitors();
-                CheckGames();
-                SyncFpsCaps();
-            };
+            settingsForm.Saved += () => ApplySavedSettings(L.T("Configurações salvas", "Settings saved"));
             settingsForm.DiagnosticsRequested += OpenDiagnostics;
+            // A janela dos Ajustes já fechou sem salvar (ela pergunta antes): o assistente abre com o config salvo.
+            settingsForm.SetupRequested += OpenSetup;
             settingsForm.RestoreDefaultsRequested += () =>
             {
                 autoActivated = false;
@@ -992,6 +1000,53 @@ namespace MouseModes
             };
             settingsForm.Show();
             settingsForm.Activate();
+        }
+
+        /// <summary>
+        /// O config já tem as configurações novas (Ajustes salvos ou primeira configuração concluída): o app passa a
+        /// usá-las agora.
+        /// </summary>
+        private void ApplySavedSettings(string reason)
+        {
+            bool autoTurnedOn = cfg.AutoSwitch && !autoItem.Checked; // o menu ainda mostra a de antes de salvar
+            autoItem.Checked = cfg.AutoSwitch;
+            mainForm.ShowAuto(cfg.AutoSwitch);
+            // Registra de novo sempre: o atalho pode ter mudado (opção fixa ou livre) ou ter ficado livre agora.
+            if (!hotkey.Register(cfg.Hotkey, cfg.CustomHotkey)) WarnHotkey(L.T("Atalho em uso", "Hotkey in use"));
+            mainForm.ShowHotkey(hotkey.ActiveCaps);
+            // Só reavalia o jogo aberto se a troca automática acabou de ser ligada (como no menu). Senão o jogo que já
+            // estava aberto não conta como "abriu agora": a escolha manual do Dia a dia continua valendo, e um jogo que
+            // saiu da lista conta como fechado (o Performance que ele ligou sozinho sai).
+            if (autoTurnedOn) gameWasRunning = false;
+            modes.Apply(modes.Current, reason);
+            RefreshMonitors();
+            CheckGames();
+            SyncFpsCaps();
+        }
+
+        /// <summary>Primeira configuração guiada: sozinha na instalação nova, ou pelo botão dos Ajustes.</summary>
+        private void OpenSetup()
+        {
+            if (quitting) return;
+            if (Open(setupForm))
+            {
+                setupForm.Activate();
+                return;
+            }
+            setupForm = new SetupForm(cfg, SetupHost.ForWindows(OpenDpiMeasure));
+            setupForm.Completed += () =>
+            {
+                // Como o Salvar dos Ajustes: no Dia a dia, o mouse de agora do Windows vai para o perfil antes de o modo
+                // ser aplicado de novo (o que a pessoa mudou no Windows não volta atrás).
+                if (modes.Current == Mode.DiaADia) modes.SyncDailyFromWindows();
+                SaveConfig();
+                ApplySavedSettings(L.T("Primeira configuração", "First setup"));
+            };
+            // Pulado ou fechado: só o SetupPending mudou. Saindo do app, não grava (abre de novo na próxima vez).
+            setupForm.Dismissed += () => { if (!quitting) SaveConfig(); };
+            setupForm.PlaceOver(mainForm);
+            setupForm.Show();
+            setupForm.Activate();
         }
 
         private void OpenPolling()
@@ -1437,7 +1492,7 @@ namespace MouseModes
 
             SaveConfig();
             hotkey.Dispose();
-            foreach (Form f in new Form[] { settingsForm, pollingForm, clickForm, aimForm, sensForm, dpiForm, reportForm, diagForm })
+            foreach (Form f in new Form[] { setupForm, settingsForm, pollingForm, clickForm, aimForm, sensForm, dpiForm, reportForm, diagForm })
             {
                 if (f != null && !f.IsDisposed) f.Close();
             }
