@@ -92,6 +92,14 @@ namespace MouseModes.Tests
             Assert.Equal(L.T("sim", "yes"), cell(L.T("Segundo plano calmo", "Calm background")));
             Assert.Equal(L.T("não", "no"), cell(L.T("Prioridade alta do jogo", "High game priority")));
             Assert.Equal("1.25.0", cell(L.T("Versão do app", "App version")));
+            Assert.Equal("", cell(L.T("Anotação", "Note")));
+
+            // A anotação vai na última coluna, com aspas quando tem o separador.
+            MatchRecord noted = Full(ended);
+            noted.Note = "troquei o mouse, servidor SP";
+            string[] usRow = MatchCsv.Row(noted, Us);
+            Assert.Equal("troquei o mouse, servidor SP", usRow[usRow.Length - 1]);
+            Assert.EndsWith(",\"troquei o mouse, servidor SP\"", Lines(MatchCsv.Build(new[] { noted }, Us))[1]);
             // Travadinhas por hora, pelo tempo dos quadros medidos (como no Antes e depois).
             Assert.Equal("12", cell(L.T("Travadinhas por hora", "Stutters per hour")));
         }

@@ -37,7 +37,8 @@ namespace MouseModes
                 L.T("Programas pesando", "Programs weighing"),
                 L.T("Limite de FPS", "FPS limit"), L.T("Resolução", "Resolution"), L.T("Plano de energia", "Power plan"),
                 L.T("Segundo plano calmo", "Calm background"), L.T("Prioridade alta do jogo", "High game priority"),
-                L.T("Configurações próprias do jogo", "Game's own settings"), L.T("Versão do app", "App version")
+                L.T("Configurações próprias do jogo", "Game's own settings"), L.T("Versão do app", "App version"),
+                L.T("Anotação", "Note")
             };
         }
 
@@ -116,7 +117,8 @@ namespace MouseModes
                 s != null ? YesNo(s.CalmBackground) : "",
                 s != null ? YesNo(s.BoostGamePriority) : "",
                 s != null ? YesNo(s.OwnProfile) : "",
-                r.AppVersion ?? ""
+                r.AppVersion ?? "",
+                r.Note ?? ""
             };
         }
 

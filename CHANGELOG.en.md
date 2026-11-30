@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Match note:** in the X-ray of a match in the history, a field right below the date keeps a short note ("new
+  mouse", "EU server"). It is saved with Enter, when leaving the field and when closing the window, and shows at the end
+  of the match line in Previous matches, in the Before and after card (for both matches) and in a new column at the end
+  of the spreadsheet.
+
 ## 1.30.0
 
 ### New

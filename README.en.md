@@ -150,7 +150,9 @@ Everything goes back to normal when you leave Performance, quit the app or shut 
 - **Previous matches** (tray icon): the X-ray of the last 100 matches is kept on this PC. Each report compares with the
   previous match of the same game (average FPS, 1% low, stutters per hour, ping, loss, CPU throttling) and says which
   app settings changed between them, to see whether turning on calm background or the FPS limit really helped. You can
-  turn it off and delete it in Settings → Privacy and in the list itself. Picking two (Ctrl + click), **Compare** opens the
+  turn it off and delete it in Settings → Privacy and in the list itself. In the X-ray you can note something about the match
+  ("new mouse"), and the note shows in the list, the Before and after and the spreadsheet. Picking two (Ctrl + click),
+  **Compare** opens the
   Before and after between them, from any date and even different games. The button above the list shows only one game,
   with a chart of its FPS match by match, and **Export spreadsheet** saves the matches in the list to a spreadsheet (CSV) to open in Excel or Google Sheets.
 - **Stutter finder** (in the Match X-ray; Settings → General → Allow): measures every frame the game delivers to the
