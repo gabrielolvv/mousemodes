@@ -18,9 +18,16 @@ namespace MouseModes
         private readonly NeonButton open;
         private readonly NeonButton clear;
         private readonly NeonButton export;
+        private readonly NeonButton filter;
         private readonly EmptyHint empty;
         private readonly int statusWidth;
+        /// <summary>Todas as partidas guardadas, da mais nova para a mais antiga.</summary>
+        private List<MatchRecord> all = new List<MatchRecord>();
+        /// <summary>As que a lista mostra: todas, ou só as do jogo escolhido no filtro.</summary>
         private List<MatchRecord> records = new List<MatchRecord>();
+        /// <summary>O jogo do filtro; null = todos.</summary>
+        private string gameFilter;
+        private ContextMenuStrip filterMenu;
         private MatchReportForm reportForm;
 
         /// <summary>A pergunta antes de apagar (null = a caixa de confirmação de verdade). Os testes trocam.</summary>
@@ -48,6 +55,21 @@ namespace MouseModes
                                        20, 56, width, Theme.TextSecondary, 9f);
             Controls.Add(intro);
 
+            // Filtro por jogo: um botão que abre o menu escuro do app com "Todos os jogos" e cada jogo, com quantas
+            // partidas tem (não há lista suspensa no tema). Desligado com um jogo só.
+            filter = new NeonButton
+            {
+                Text = FilterText(null),
+                Location = new Point(20, intro.Bottom + 12),
+                Size = new Size(FilterWidth, 32),
+                AccentA = Theme.PerfA,
+                AccentB = Theme.PerfB,
+                AccessibleName = L.T("Filtrar por jogo", "Filter by game"),
+                AccessibleRole = AccessibleRole.ButtonDropDown
+            };
+            filter.Click += (s, e) => ShowFilterMenu();
+            Controls.Add(filter);
+
             // Mesma lista das Configurações: itens de 34 px, só itens inteiros, seleção em tinta com a barra de 3 px.
             list = new ListBox
             {
@@ -63,7 +85,7 @@ namespace MouseModes
             list.DoubleClick += (s, e) => OpenSelected();
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenSelected(); } };
             list.SelectedIndexChanged += (s, e) => { list.Invalidate(); open.Enabled = list.SelectedIndex >= 0; open.Invalidate(); };
-            var listHost = new FieldHost(list) { Location = new Point(20, intro.Bottom + 12), Size = new Size(width, itemHeight * visibleItems + 20), Accent = Theme.PerfB };
+            var listHost = new FieldHost(list) { Location = new Point(20, filter.Bottom + 8), Size = new Size(width, itemHeight * visibleItems + 20), Accent = Theme.PerfB };
             // Sem partidas: o estado vazio cobre a lista (o texto de baixo explica).
             empty = new EmptyHint
             {
@@ -97,8 +119,8 @@ namespace MouseModes
                 Size = new Size(exportWidth, 36),
                 AccentA = Theme.PerfA,
                 AccentB = Theme.PerfB,
-                AccessibleDescription = L.T("Salva todas as partidas numa planilha (CSV) para abrir no Excel ou no Google Planilhas.",
-                                            "Saves all matches to a spreadsheet (CSV) to open in Excel or Google Sheets.")
+                AccessibleDescription = L.T("Salva as partidas da lista (todas, ou só as do jogo filtrado) numa planilha (CSV) para abrir no Excel ou no Google Planilhas.",
+                                            "Saves the matches in the list (all, or only the filtered game's) to a spreadsheet (CSV) to open in Excel or Google Sheets.")
             };
             export.Click += (s, e) => ExportAll();
             clear = new NeonButton { Text = clearText, Style = ButtonStyle.Danger, Location = new Point(20, buttonsY), Size = new Size(ButtonWidth(150, clearText), 36) };
@@ -112,10 +134,19 @@ namespace MouseModes
             FinishLayout();
         }
 
-        /// <summary>Mostra as partidas e a linha de baixo (quantas, e se o histórico está desligado).</summary>
+        /// <summary>
+        /// Mostra as partidas (todas, da mais nova para a mais antiga) com o filtro de jogo atual e a linha de baixo
+        /// (quantas, e se o histórico está desligado). Um filtro de jogo que não tem mais partidas volta para todos.
+        /// </summary>
         internal void Fill(List<MatchRecord> newestFirst)
         {
-            records = newestFirst ?? new List<MatchRecord>();
+            all = newestFirst ?? new List<MatchRecord>();
+            if (gameFilter != null && !all.Exists(r => SameGame(r.Game, gameFilter))) gameFilter = null;
+            records = Filter(all, gameFilter);
+            List<GameCount> games = Games(all);
+            filter.Text = FilterText(gameFilter);
+            filter.Enabled = games.Count > 1 || gameFilter != null;
+            filter.Invalidate();
             list.BeginUpdate();
             list.Items.Clear();
             foreach (MatchRecord r in records) list.Items.Add(r);
@@ -123,18 +154,21 @@ namespace MouseModes
             if (records.Count > 0) list.SelectedIndex = 0;
             open.Enabled = list.SelectedIndex >= 0; // esvaziar a lista nem sempre avisa a troca de seleção
             open.Invalidate();
-            clear.Enabled = records.Count > 0;
+            clear.Enabled = all.Count > 0;
             clear.Invalidate();
             export.Enabled = records.Count > 0;
             export.Invalidate();
             empty.Visible = records.Count == 0;
             list.Visible = records.Count > 0;
 
-            string text = records.Count == 0
+            string text = all.Count == 0
                 ? L.T("Nenhuma partida guardada ainda: o Raio-X entra aqui ao fim de cada partida de pelo menos 2 minutos no Performance.",
                       "No match saved yet: the X-ray comes here at the end of each match of at least 2 minutes in Performance.")
-                : records.Count == 1 ? L.T("1 partida guardada.", "1 match saved.")
-                                     : L.T(records.Count + " partidas guardadas.", records.Count + " matches saved.");
+                : gameFilter != null
+                    ? L.T(records.Count + " de " + all.Count + " partidas guardadas (só " + gameFilter + ").",
+                          records.Count + " of " + all.Count + " matches saved (only " + gameFilter + ").")
+                : all.Count == 1 ? L.T("1 partida guardada.", "1 match saved.")
+                                 : L.T(all.Count + " partidas guardadas.", all.Count + " matches saved.");
             if (!cfg.KeepMatchHistory)
                 text += L.T(" O histórico está desligado: partidas novas não entram (Ajustes → Privacidade).",
                             " The history is off: new matches are not added (Settings → Privacy).");
@@ -175,6 +209,100 @@ namespace MouseModes
             FitToWorkingArea(area);
         }
 
+        // ---------------------------------------------------------------- filtro por jogo
+
+        /// <summary>Largura do botão do filtro (px a 96 dpi).</summary>
+        internal const int FilterWidth = 240;
+        /// <summary>Nome de jogo mais longo que isso encurta no botão (com reticências), para a seta continuar à vista.</summary>
+        internal const int FilterMaxChars = 24;
+
+        /// <summary>Um jogo do histórico e quantas partidas ele tem.</summary>
+        internal struct GameCount
+        {
+            public string Game;
+            public int Count;
+        }
+
+        /// <summary>Os jogos do histórico, do jogado mais recentemente para o mais antigo, sem repetir (maiúsculas não contam).</summary>
+        internal static List<GameCount> Games(List<MatchRecord> newestFirst)
+        {
+            var games = new List<GameCount>();
+            if (newestFirst == null) return games;
+            foreach (MatchRecord r in newestFirst)
+            {
+                if (string.IsNullOrEmpty(r.Game)) continue;
+                int i = games.FindIndex(g => SameGame(g.Game, r.Game));
+                if (i < 0) games.Add(new GameCount { Game = r.Game, Count = 1 });
+                else games[i] = new GameCount { Game = games[i].Game, Count = games[i].Count + 1 };
+            }
+            return games;
+        }
+
+        /// <summary>As partidas de um jogo (null = todas), na mesma ordem.</summary>
+        internal static List<MatchRecord> Filter(List<MatchRecord> newestFirst, string game)
+        {
+            if (newestFirst == null) return new List<MatchRecord>();
+            return game == null ? new List<MatchRecord>(newestFirst) : newestFirst.FindAll(r => SameGame(r.Game, game));
+        }
+
+        private static bool SameGame(string a, string b)
+        {
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>"Todos os jogos ▾" ou "cs2 ▾"; nome longo encurta ("VALORANT-Win64-Shippin… ▾").</summary>
+        internal static string FilterText(string game)
+        {
+            string name = game ?? L.T("Todos os jogos", "All games");
+            if (name.Length > FilterMaxChars) name = name.Substring(0, FilterMaxChars - 1) + "…";
+            return name + "  ▾";
+        }
+
+        /// <summary>O jogo do filtro agora (null = todos).</summary>
+        internal string GameFilter
+        {
+            get { return gameFilter; }
+        }
+
+        /// <summary>Troca o filtro (null = todos) e mostra a lista de novo, sem reler o histórico.</summary>
+        internal void SetGameFilter(string game)
+        {
+            gameFilter = game;
+            Fill(all);
+        }
+
+        /// <summary>O menu do filtro: "Todos os jogos (12)" e cada jogo com quantas partidas, o atual marcado.</summary>
+        internal ContextMenuStrip BuildFilterMenu()
+        {
+            var menu = new ContextMenuStrip();
+            var allItem = new ToolStripMenuItem(L.T("Todos os jogos", "All games") + " (" + all.Count + ")") { Checked = gameFilter == null };
+            allItem.Click += (s, e) => SetGameFilter(null);
+            menu.Items.Add(allItem);
+            menu.Items.Add(new ToolStripSeparator());
+            foreach (GameCount g in Games(all))
+            {
+                string game = g.Game;
+                var item = new ToolStripMenuItem(game + " (" + g.Count + ")") { Checked = gameFilter != null && SameGame(game, gameFilter) };
+                item.Click += (s, e) => SetGameFilter(game);
+                menu.Items.Add(item);
+            }
+            DarkMenu.Apply(menu);
+            return menu;
+        }
+
+        private void ShowFilterMenu()
+        {
+            if (filterMenu != null) filterMenu.Dispose();
+            filterMenu = BuildFilterMenu();
+            filterMenu.Show(filter, new Point(0, filter.Height));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && filterMenu != null) filterMenu.Dispose();
+            base.Dispose(disposing);
+        }
+
         /// <summary>"16/11 21:40 · cs2 · 47 min" e, na etiqueta, o FPS médio (ou nada, sem quadros).</summary>
         internal static string ItemText(MatchRecord r)
         {
@@ -199,7 +327,7 @@ namespace MouseModes
             if (i < 0 || i >= records.Count) return;
             MatchRecord record = records[i];
             if (reportForm != null && !reportForm.IsDisposed) reportForm.Close();
-            reportForm = new MatchReportForm(record.ToReport(), cfg, changed, record, MatchHistory.Previous(records, record));
+            reportForm = new MatchReportForm(record.ToReport(), cfg, changed, record, MatchHistory.Previous(all, record));
             reportForm.Show(this);
             reportForm.Activate();
         }
@@ -211,7 +339,7 @@ namespace MouseModes
         private void ExportAll()
         {
             if (records.Count == 0) return;
-            string name = MatchCsv.DefaultFileName(DateTime.Now);
+            string name = MatchCsv.DefaultFileName(DateTime.Now, gameFilter);
             string path = PickExportPath != null ? PickExportPath(name) : AskExportPath(name);
             if (string.IsNullOrEmpty(path)) return;
             try
@@ -244,9 +372,12 @@ namespace MouseModes
 
         private void ClearAll()
         {
-            if (records.Count == 0) return;
-            string question = L.T("Apagar as " + records.Count + " partidas do histórico? Não dá para desfazer.",
-                                  "Delete the " + records.Count + " matches in the history? This cannot be undone.");
+            if (all.Count == 0) return;
+            string question = gameFilter != null
+                ? L.T("Apagar as " + all.Count + " partidas do histórico, de todos os jogos (não só " + gameFilter + ")? Não dá para desfazer.",
+                      "Delete the " + all.Count + " matches in the history, of every game (not only " + gameFilter + ")? This cannot be undone.")
+                : L.T("Apagar as " + all.Count + " partidas do histórico? Não dá para desfazer.",
+                      "Delete the " + all.Count + " matches in the history? This cannot be undone.");
             bool yes = ConfirmClear != null
                 ? ConfirmClear(question)
                 : ConfirmDialog.Ask(this, L.T("Apagar o histórico", "Delete the history"), question, L.T("Apagar", "Delete"));
@@ -255,9 +386,9 @@ namespace MouseModes
             Log.Info(L.T("Histórico das partidas apagado (", "Match history deleted (") + deleted + ")");
             if (reportForm != null && !reportForm.IsDisposed) reportForm.Close();
             Fill(MatchHistory.Load()); // o que não deu para apagar (arquivo em uso) continua aparecendo
-            if (records.Count > 0)
-                SetStatus(L.T(records.Count + " partida(s) não puderam ser apagadas agora; tente de novo.",
-                              records.Count + " match(es) could not be deleted now; try again."));
+            if (all.Count > 0)
+                SetStatus(L.T(all.Count + " partida(s) não puderam ser apagadas agora; tente de novo.",
+                              all.Count + " match(es) could not be deleted now; try again."));
             if (cleared != null) cleared();
         }
     }

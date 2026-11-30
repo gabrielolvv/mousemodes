@@ -13,10 +13,17 @@ namespace MouseModes
     /// </summary>
     public static class MatchCsv
     {
-        /// <summary>"MouseModes-partidas-2026-11-30.csv"</summary>
-        internal static string DefaultFileName(DateTime now)
+        /// <summary>"MouseModes-partidas-2026-11-30.csv" ou, filtrado por um jogo, "MouseModes-partidas-cs2-2026-11-30.csv".</summary>
+        internal static string DefaultFileName(DateTime now, string game = null)
         {
-            return L.T("MouseModes-partidas-", "MouseModes-matches-") + now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".csv";
+            var safe = new StringBuilder();
+            foreach (char c in game ?? "")
+            {
+                if (safe.Length >= 40) break;
+                safe.Append(char.IsLetterOrDigit(c) || c == '-' || c == '_' ? c : '_');
+            }
+            return L.T("MouseModes-partidas-", "MouseModes-matches-") + (safe.Length > 0 ? safe + "-" : "") +
+                   now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".csv";
         }
 
         internal static string[] Header()
