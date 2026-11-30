@@ -20,6 +20,9 @@ namespace MouseModes
         private readonly NeonButton export;
         private readonly NeonButton filter;
         private readonly EmptyHint empty;
+        private readonly FieldHost listHost;
+        private readonly TrendChart trend;
+        private readonly ChartLegend trendLegend;
         private readonly int statusWidth;
         /// <summary>Todas as partidas guardadas, da mais nova para a mais antiga.</summary>
         private List<MatchRecord> all = new List<MatchRecord>();
@@ -85,7 +88,16 @@ namespace MouseModes
             list.DoubleClick += (s, e) => OpenSelected();
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OpenSelected(); } };
             list.SelectedIndexChanged += (s, e) => { list.Invalidate(); open.Enabled = list.SelectedIndex >= 0; open.Invalidate(); };
-            var listHost = new FieldHost(list) { Location = new Point(20, filter.Bottom + 8), Size = new Size(width, itemHeight * visibleItems + 20), Accent = Theme.PerfB };
+            listHost = new FieldHost(list) { Location = new Point(20, filter.Bottom + 8), Size = new Size(width, itemHeight * visibleItems + 20), Accent = Theme.PerfB };
+
+            // Tendência do jogo filtrado: aparece no alto do espaço da lista (que encolhe) só com um jogo escolhido e pelo
+            // menos duas partidas dele com FPS medido. A janela não muda de tamanho.
+            trend = new TrendChart { Location = new Point(20, filter.Bottom + 8), Size = new Size(width, TrendChart.PreferredHeight), Visible = false };
+            var trendItems = new List<LegendItem> { new LegendItem(L.T("FPS médio e 1% low, partida a partida", "Average FPS and 1% low, match by match"), Theme.PaletteFor(Theme.PerfA).Fill) };
+            trendLegend = new ChartLegend { Location = new Point(20, trend.Bottom + 4), Size = new Size(width, ChartLegend.HeightFor(trendItems, width)), BackColor = Theme.Bg, Visible = false };
+            trendLegend.SetItems(trendItems);
+            Controls.Add(trend);
+            Controls.Add(trendLegend);
             // Sem partidas: o estado vazio cobre a lista (o texto de baixo explica).
             empty = new EmptyHint
             {
@@ -163,6 +175,7 @@ namespace MouseModes
             export.Invalidate();
             empty.Visible = records.Count == 0;
             list.Visible = records.Count > 0;
+            ShowTrend();
 
             string text = all.Count == 0
                 ? L.T("Nenhuma partida guardada ainda: o Raio-X entra aqui ao fim de cada partida de pelo menos 2 minutos no Performance.",
@@ -210,6 +223,45 @@ namespace MouseModes
             Rectangle area = Screen.FromControl(this).WorkingArea;
             if (Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
             FitToWorkingArea(area);
+        }
+
+        // ---------------------------------------------------------------- tendência
+
+        // O Visible de um controle diz false enquanto a janela não aparece: o estado da tendência fica guardado aqui.
+        private bool trendShown;
+
+        /// <summary>O gráfico de tendência está posto no lugar da lista (os testes conferem).</summary>
+        internal bool TrendVisible
+        {
+            get { return trendShown; }
+        }
+
+        internal TrendChart Trend
+        {
+            get { return trend; }
+        }
+
+        /// <summary>
+        /// Mostra a tendência do jogo filtrado (com duas partidas medidas ou mais) no alto do espaço da lista, que encolhe
+        /// para baixo dela; sem filtro, a lista volta a ocupar tudo. Contas com as medidas de agora (a janela já pode estar
+        /// na escala do monitor).
+        /// </summary>
+        private void ShowTrend()
+        {
+            List<MatchRecord> points = gameFilter != null ? MatchTrend.ForGame(all, gameFilter) : new List<MatchRecord>();
+            bool show = points.Count >= 2;
+            if (show) trend.SetData(points);
+            if (show == trendShown) return;
+            trendShown = show;
+            float k = status.Width / (float)statusWidth;
+            int bottom = listHost.Bottom;
+            int top = show ? trendLegend.Bottom + (int)Math.Round(8 * k) : trend.Top;
+            SuspendLayout();
+            trend.Visible = show;
+            trendLegend.Visible = show;
+            listHost.SetBounds(listHost.Left, top, listHost.Width, bottom - top);
+            empty.Height = Math.Max(1, listHost.Height - (int)Math.Round(4 * k));
+            ResumeLayout(true);
         }
 
         // ---------------------------------------------------------------- filtro por jogo

@@ -4,6 +4,16 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Trend per game:** in Previous matches, filtering a game with at least two measured matches shows a chart of the
+  average FPS (line) and 1% low (band) match by match, for the last 30, from the oldest to the newest. Hovering shows
+  each one's date and numbers. The list sits right below, a bit shorter.
+- **Drop in the end-of-match notice:** if the match was 15% or more below the game's usual FPS (the median of its last
+  10 matches with the same FPS limit, from 3 on), the X-ray notice says so on its first line.
+
 ## 1.28.0
 
 ### New
