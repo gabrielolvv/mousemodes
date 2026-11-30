@@ -39,7 +39,7 @@ page (also in the `MouseModes-Setup.exe.sha256` file). In PowerShell, in the dow
   version is out, it downloads the installer from the Release, checks the SHA-256 published there and installs over
   the current one, never during a game: the app closes, installs and opens again in the tray within seconds, with the
   same settings. If anything does not match, it does not install and only shows a notice. You can turn it off in
-  Settings → Privacy (then it only notifies) or check right away from the tray icon → Check for a new version. To
+  Settings → Privacy (then it only notifies) or check right away from the tray icon → Maintenance → Check for a new version. To
   update by hand, download and run the installer again.
 - To uninstall: Settings → Apps → Installed apps → MouseModes. Mouse and power go back to Daily mode.
 
@@ -125,15 +125,15 @@ Everything goes back to normal when you leave Performance, quit the app or shut 
   running, it opens in the tray already in that mode.
 - **Monitor refresh rate**: warns if a monitor is below its maximum (e.g. 60 Hz on a 144 Hz one) and fixes it in
   one click.
-- **Polling rate meter** and **double-click test** (worn switch), reading the mouse through Raw Input.
-- **Aim and DPI test** (main screen or tray icon): 20 s of targets. The app measures whether you overshoot the target,
+- **Polling rate meter** and **double-click test** (worn switch), reading the mouse through Raw Input (tray icon → Mouse tools).
+- **Aim and DPI test** (main screen or tray icon → Mouse tools): 20 s of targets. The app measures whether you overshoot the target,
   stop short, how many corrections you make and how precise the click is, and suggests raising or lowering the DPI
   in your mouse software. Changed the DPI? Run it again: the rounds stay side by side while the app is open.
-- **Sensitivity converter** (main screen → Sensitivity, or the tray icon): type your game's sensitivity and DPI and
+- **Sensitivity converter** (main screen → Sensitivity, or the tray icon → Mouse tools): type your game's sensitivity and DPI and
   see the cm/360 (how far the mouse travels for a full turn) and the value that gives the same aim in CS2, Apex, TF2,
   Valorant, Overwatch 2 and Call of Duty. Changed the DPI? Enter the new one and the app recalculates each game's
   sensitivity so your aim does not change. For another game, just enter its yaw.
-- **Real mouse DPI** (sensitivity converter → Measure the real DPI, or the tray icon): the sensor rarely delivers the
+- **Real mouse DPI** (sensitivity converter → Measure the real DPI, or the tray icon → Mouse tools): the sensor rarely delivers the
   advertised DPI. With a ruler on the desk, hold the left button on the box, drag the mouse in a straight line over
   the distance (4 in) and let go; the app counts the sensor reports through Raw Input and shows the true DPI (e.g. 800
   in the mouse software, 763 on the ruler). After that, the converter shows the turn (cm/360) with the real DPI. The

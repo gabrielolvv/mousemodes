@@ -150,39 +150,33 @@ namespace MouseModes
             Microsoft.Win32.SystemEvents.SessionEnded += OnSessionEnded;
 
             // --- Menu da bandeja ---
-            // Grupos: abrir | modos | ferramentas | partidas | app | sair. Tema escuro do app (DarkMenu).
-            var openItem = new ToolStripMenuItem(L.T("Abrir MouseModes", "Open MouseModes"), null, (s, e) => ShowMain());
-            openItem.Font = Theme.Ui(9.5f, FontStyle.Bold);
-            perfItem = new ToolStripMenuItem(L.T("Modo Performance", "Performance mode"), null, (s, e) => SwitchManually(Mode.Performance)) { Tag = Mode.Performance };
-            dailyItem = new ToolStripMenuItem(L.T("Modo Dia a dia", "Daily mode"), null, (s, e) => SwitchManually(Mode.DiaADia)) { Tag = Mode.DiaADia };
-            autoItem = new ToolStripMenuItem(L.T("Trocar sozinho quando abrir um jogo", "Switch automatically when a game opens"), null, (s, e) => ToggleAuto());
+            // Curto (TrayMenu): abrir | modos | partidas e ferramentas | app | sair. Tema escuro do app (DarkMenu).
+            TrayMenu trayMenu = TrayMenu.Build(new TrayMenuActions
+            {
+                Open = ShowMain,
+                Performance = () => SwitchManually(Mode.Performance),
+                Daily = () => SwitchManually(Mode.DiaADia),
+                ToggleAuto = ToggleAuto,
+                Report = OpenReport,
+                History = OpenHistory,
+                Polling = OpenPolling,
+                ClickTest = OpenClickTest,
+                AimTest = OpenAimTest,
+                DpiMeasure = OpenDpiMeasure,
+                Sensitivity = OpenSensitivity,
+                Settings = OpenSettings,
+                Diagnostics = OpenDiagnostics,
+                CheckUpdate = () => CheckForUpdate(true),
+                Quit = Quit
+            }, LanguageMenu());
+            perfItem = trayMenu.Performance;
+            dailyItem = trayMenu.Daily;
+            autoItem = trayMenu.Auto;
             autoItem.Checked = cfg.AutoSwitch;
-
-            var menu = new ContextMenuStrip();
-            menu.Items.Add(openItem);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(perfItem);
-            menu.Items.Add(dailyItem);
-            menu.Items.Add(autoItem);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(new ToolStripMenuItem(L.T("Medir polling rate...", "Measure polling rate..."), DarkMenu.Icon(GlyphKind.Gauge), (s, e) => OpenPolling()));
-            menu.Items.Add(new ToolStripMenuItem(L.T("Teste de clique...", "Click test..."), DarkMenu.Icon(GlyphKind.Mouse), (s, e) => OpenClickTest()));
-            menu.Items.Add(new ToolStripMenuItem(L.T("Testar mira e DPI...", "Aim and DPI test..."), DarkMenu.Icon(GlyphKind.Target), (s, e) => OpenAimTest()));
-            menu.Items.Add(new ToolStripMenuItem(L.T("Conversor de sensibilidade...", "Sensitivity converter..."), DarkMenu.Icon(GlyphKind.Sliders), (s, e) => OpenSensitivity()));
-            menu.Items.Add(new ToolStripMenuItem(L.T("Medir o DPI real...", "Measure the real DPI..."), DarkMenu.Icon(GlyphKind.Ruler), (s, e) => OpenDpiMeasure()));
-            menu.Items.Add(new ToolStripSeparator());
-            reportItem = new ToolStripMenuItem(L.T("Raio-X da última partida...", "Last match X-ray..."), DarkMenu.Icon(GlyphKind.Chart), (s, e) => OpenReport()) { Enabled = false };
-            menu.Items.Add(reportItem);
-            historyItem = new ToolStripMenuItem(L.T("Partidas anteriores...", "Previous matches..."), DarkMenu.Icon(GlyphKind.Clock), (s, e) => OpenHistory()) { Enabled = false };
-            menu.Items.Add(historyItem);
+            reportItem = trayMenu.Report;
+            historyItem = trayMenu.History;
             LoadLastMatch();
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(new ToolStripMenuItem(L.T("Configurações...", "Settings..."), DarkMenu.Icon(GlyphKind.Gear), (s, e) => OpenSettings()));
-            menu.Items.Add(new ToolStripMenuItem(L.T("Diagnóstico...", "Diagnostics..."), DarkMenu.Icon(GlyphKind.Shield), (s, e) => OpenDiagnostics()));
-            menu.Items.Add(new ToolStripMenuItem(L.T("Procurar versão nova", "Check for a new version"), null, (s, e) => CheckForUpdate(true)));
-            menu.Items.Add(LanguageMenu());
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(new ToolStripMenuItem(L.T("Sair", "Quit"), DarkMenu.Icon(GlyphKind.Power), (s, e) => Quit()));
+            ContextMenuStrip menu = trayMenu.Strip;
             menuRenderer = DarkMenu.Apply(menu);
 
             tray = new NotifyIcon

@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Shorter tray menu:** from 17 items down to 11. The five tools (polling rate, click test, aim and DPI test, real DPI
+  and sensitivity converter) are under **Mouse tools**, and Diagnostics and Check for a new version under
+  **Maintenance**. Open, the modes, automatic switching, the matches, Settings, Idioma / Language and Quit stay on the
+  first level.
+
 ## 1.23.0
 
 ### New

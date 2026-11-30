@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Menu da bandeja mais curto:** de 17 itens para 11. As cinco ferramentas (polling rate, teste de clique, teste de
+  mira e DPI, DPI real e conversor de sensibilidade) ficam em **Ferramentas do mouse**, e o Diagnóstico e o Procurar
+  versão nova, em **Manutenção**. Abrir, os modos, a troca sozinha, as partidas, as Configurações, o Idioma / Language e
+  o Sair continuam no primeiro nível.
+
 ## 1.23.0
 
 ### Novidades
