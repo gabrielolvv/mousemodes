@@ -4,6 +4,15 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Ping in Before and after:** the comparison chart got a ping band below the FPS, in the same colors (this match in
+  orange, the previous one in dashed gray). Hovering shows the FPS and ping of both for that stretch. Each band only
+  shows when both matches have that measure: with the network off in one of them, only the FPS stays; without the
+  Stutter finder permission in one of them, only the ping.
+
 ## 1.24.0
 
 ### New
