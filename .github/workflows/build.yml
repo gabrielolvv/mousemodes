@@ -113,7 +113,7 @@ jobs:
       # aprova recebe o pedido no site da SignPath; o job espera até 1 h.
       - name: Assinar o instalador (SignPath)
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2.3
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -168,7 +168,7 @@ jobs:
           cat dist/release-notes.md
 
       # Para a pessoa, um arquivo e um clique: o instalador. O .sha256 vai junto para quem quiser conferir.
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           name: MouseModes ${{ github.ref_name }}
           files: |
