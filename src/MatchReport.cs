@@ -293,7 +293,7 @@ namespace MouseModes
         /// <summary>Partidas mais curtas que isto não geram relatório (abriu e fechou, menu, teste).</summary>
         internal static readonly TimeSpan MinDuration = TimeSpan.FromMinutes(2);
 
-        private readonly int self = Process.GetCurrentProcess().Id;
+        private static readonly int self = Process.GetCurrentProcess().Id;
         private MatchStats stats;
         private NetworkProbe probe;
         private FrameProbe frames;
@@ -353,7 +353,7 @@ namespace MouseModes
             if (stats == null) return;
             this.games = games;
             DateTime now = DateTime.UtcNow;
-            stats.Add(now, Read(games));
+            stats.Add(now, ReadProcesses(games));
             double? seconds = SpeedInterval(now, lastSpeedRead);
             if (cpuSpeed != null && seconds != null)
             {
@@ -466,7 +466,7 @@ namespace MouseModes
         }
 
         /// <summary>O jogo, o próprio app e os processos do Windows ficam de fora: o relatório é sobre o que dá para mudar.</summary>
-        private List<ProcessSample> Read(IList<string> games)
+        internal static List<ProcessSample> ReadProcesses(IList<string> games)
         {
             var list = new List<ProcessSample>();
             foreach (Process proc in Process.GetProcesses())

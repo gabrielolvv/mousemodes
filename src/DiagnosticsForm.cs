@@ -33,7 +33,11 @@ namespace MouseModes
             Controls.Add(new SectionLabel { Text = L.T("Windows para jogos", "Windows for games"), Location = new Point(20, systemCard.Bottom + 16), Size = new Size(width, 20) });
             var group = new SettingsGroup(width) { Location = new Point(20, systemCard.Bottom + 44) };
             foreach (WindowsCheck check in WindowsChecks.Read())
-                group.AddRow(CheckRow(check, width));
+                group.AddRow(CheckRow(check, width, L.T("Abrir", "Open"), () =>
+                {
+                    string error = WindowsChecks.OpenSettings(check);
+                    if (error != null) ConfirmDialog.Inform(this, L.T("Não foi possível abrir", "Could not open"), error);
+                }));
             Controls.Add(group);
             // A seção tem 3 linhas no Windows 10 e 4 no 11: o resto vem logo abaixo dela.
             Label onlyShows = MeasuredNote(L.T("O MouseModes só mostra: \"Abrir\" leva à tela do Windows onde você muda.", "MouseModes only shows these: \"Open\" takes you to the Windows page where you change them."),
@@ -52,7 +56,7 @@ namespace MouseModes
                 Font = Theme.Mono(8.5f)
             };
             // Registro baixo: com a seção dos ajustes, a janela ainda cabe numa tela de 768 px com a barra de tarefas.
-            var logHost = new FieldHost(text) { Location = new Point(20, y + 28), Size = new Size(width, 124), Accent = Theme.DailyB };
+            var logHost = new FieldHost(text) { Location = new Point(20, y + 28), Size = new Size(width, 104), Accent = Theme.DailyB };
             Controls.Add(logHost);
             int buttonsY = logHost.Bottom + 16;
 
@@ -95,12 +99,12 @@ namespace MouseModes
 
         /// <summary>
         /// Uma linha do grupo: nome, o conselho embaixo (altura medida), o estado numa pílula (verde = como recomendado,
-        /// âmbar = vale mudar, neutro = depende) e o botão Abrir.
+        /// âmbar = vale mudar, neutro = depende) e o botão da ação (null = sem botão). Também na checagem antes de jogar.
         /// </summary>
-        private Control CheckRow(WindowsCheck check, int width)
+        internal static Control CheckRow(WindowsCheck check, int width, string buttonText, Action onClick)
         {
             const int pad = SettingsGroup.Inset, buttonW = 80;
-            int buttonX = width - pad - buttonW;
+            int buttonX = buttonText != null ? width - pad - buttonW : width - pad + 12; // sem botão, a pílula vai até a margem
             int pillW = Math.Min(170, Pill.WidthFor(check.State));
             int pillX = buttonX - 12 - pillW;
             var row = new GroupCell();
@@ -114,7 +118,7 @@ namespace MouseModes
                 Size = new Size(pillX - 8 - pad, 22)
             };
             string adviceText = string.IsNullOrEmpty(check.Advice) ? L.T("Como recomendado.", "As recommended.") : check.Advice;
-            int adviceW = buttonX - 12 - pad;
+            int adviceW = pillX - 12 - pad; // termina antes da pílula: ela fica no meio da linha e cobriria o fim do texto
             var advice = new Label
             {
                 Text = adviceText,
@@ -135,18 +139,17 @@ namespace MouseModes
                 Location = new Point(pillX, (height - 24) / 2), // no meio da linha, como o botão Abrir
                 Size = new Size(pillW, 24)
             };
-            var open = new NeonButton { Text = L.T("Abrir", "Open"), Location = new Point(buttonX, (height - 32) / 2), Size = new Size(buttonW, 32), AccentA = Theme.DailyA, AccentB = Theme.DailyB };
-            open.Click += (s, e) =>
-            {
-                string error = WindowsChecks.OpenSettings(check);
-                if (error != null) ConfirmDialog.Inform(this, L.T("Não foi possível abrir", "Could not open"), error);
-            };
 
             row.Size = new Size(width, height);
             row.Controls.Add(name);
             row.Controls.Add(advice);
             row.Controls.Add(state);
-            row.Controls.Add(open);
+            if (buttonText != null)
+            {
+                var button = new NeonButton { Text = buttonText, Location = new Point(buttonX, (height - 32) / 2), Size = new Size(buttonW, 32), AccentA = Theme.DailyA, AccentB = Theme.DailyB };
+                button.Click += (s, e) => onClick();
+                row.Controls.Add(button);
+            }
             return row;
         }
 

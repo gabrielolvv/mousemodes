@@ -881,8 +881,10 @@ namespace MouseModes
 
         protected override bool Interactive { get { return false; } }
 
-        public void SetAction(string text)
+        /// <param name="quiet">Botão neutro (só abre os detalhes), em vez do âmbar que resolve o aviso.</param>
+        public void SetAction(string text, bool quiet = false)
         {
+            action.Style = quiet ? ButtonStyle.Ghost : ButtonStyle.Primary;
             action.Text = text ?? "";
             action.Visible = !string.IsNullOrEmpty(text);
             PerformLayout();
