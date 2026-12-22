@@ -780,6 +780,71 @@ namespace MouseModes.Tests
         }
 
         [Fact]
+        public void NoteIsSavedInTheMatchFileAsOneShortLine()
+        {
+            MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));
+            MatchRecord r = Assert.Single(MatchHistory.Load());
+            Assert.Null(r.Note); // partida sem anotação (e as gravadas antes dela existir)
+
+            Assert.True(MatchHistory.SaveNote(r, "  troquei\r\no   mouse\t "));
+            Assert.Equal("troquei o mouse", r.Note);
+            Assert.Equal("troquei o mouse", Assert.Single(MatchHistory.Load()).Note); // está no arquivo
+            Assert.Empty(Directory.GetFiles(MatchHistory.Folder, "*.tmp"));
+
+            Assert.True(MatchHistory.SaveNote(r, new string('x', 300)));
+            Assert.Equal(MatchRecord.NoteMaxLength, Assert.Single(MatchHistory.Load()).Note.Length);
+
+            Assert.True(MatchHistory.SaveNote(r, "   "));
+            Assert.Null(Assert.Single(MatchHistory.Load()).Note); // vazia: sem anotação
+
+            // Partida que não está no histórico (gravação que falhou, histórico apagado): não grava nada.
+            MatchRecord unsaved = Match("cs2", new DateTime(2026, 11, 17, 12, 0, 0, DateTimeKind.Utc));
+            Assert.False(MatchHistory.SaveNote(unsaved, "algo"));
+            Assert.Null(unsaved.Note);
+        }
+
+        [Fact]
+        public void NoteShowsInTheListTheComparisonAndTheReportField()
+        {
+            var t = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
+            MatchHistory.Save(Match("cs2", t, fps: 120));
+            MatchHistory.Save(Match("cs2", t.AddHours(2), fps: 150));
+            List<MatchRecord> all = MatchHistory.Load();
+            MatchRecord now = all[0], before = all[1];
+            Assert.True(MatchHistory.SaveNote(before, "mouse antigo"));
+
+            Assert.EndsWith("·  “mouse antigo”", MatchHistoryForm.ItemText(before));
+            Assert.DoesNotContain("“", MatchHistoryForm.ItemText(now));
+
+            Assert.Equal(L.T("Anotações: anterior “mouse antigo”.", "Notes: previous “mouse antigo”."), MatchReportForm.NotesLine(now, before));
+            Assert.Null(MatchReportForm.NotesLine(now, null));
+
+            bool saved = false;
+            using (var form = new MatchReportForm(now.ToReport(), new AppConfig(), null, now, before))
+            {
+                form.NoteSaved += () => saved = true;
+                Assert.NotNull(form.NoteBox);
+                Assert.Equal("", form.NoteBox.Text);
+                Assert.Contains(L.T("Anotações: anterior “mouse antigo”.", "Notes: previous “mouse antigo”."), Texts(form));
+
+                Assert.True(form.SaveNote()); // nada mudou: não grava nem avisa
+                Assert.False(saved);
+
+                form.NoteBox.Text = "troquei o mouse";
+                Assert.True(form.SaveNote());
+                Assert.True(saved);
+            }
+            Assert.Equal("troquei o mouse", MatchHistory.Load()[0].Note);
+
+            // Partida fora do histórico: sem campo de anotação.
+            MatchRecord unsaved = Match("cs2", t.AddHours(5));
+            using (var form = new MatchReportForm(unsaved.ToReport(), new AppConfig(), null, unsaved, null))
+                Assert.Null(form.NoteBox);
+            using (var form = new MatchReportForm(unsaved.ToReport(), new AppConfig(), null))
+                Assert.Null(form.NoteBox);
+        }
+
+        [Fact]
         public void FilterButtonSitsBetweenTheIntroAndTheList()
         {
             MatchHistory.Save(Match("cs2", new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc)));

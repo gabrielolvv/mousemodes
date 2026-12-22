@@ -5,6 +5,15 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Anotação na partida:** no Raio-X de uma partida do histórico, um campo logo abaixo da data guarda uma nota curta
+  ("troquei o mouse", "servidor de SP"). Ela é gravada com Enter, ao sair do campo e ao fechar a janela, e aparece no
+  fim da linha da partida em Partidas anteriores, no cartão Antes e depois (das duas partidas) e numa coluna nova, no
+  fim da planilha.
+
 ## 1.30.0
 
 ### Novidades

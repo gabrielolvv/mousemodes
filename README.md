@@ -138,7 +138,8 @@ Tudo volta ao normal ao sair do Performance, ao fechar o app ou ao desligar o PC
 - **Partidas anteriores** (ícone da bandeja): o Raio-X das últimas 100 partidas fica guardado neste PC. Cada relatório
   compara com a partida anterior do mesmo jogo (FPS médio, 1% low, travadinhas por hora, ping, perda, processador
   freado) e diz quais ajustes do app mudaram entre uma e outra, para ver se ligar o segundo plano calmo ou o limite de
-  FPS ajudou de verdade. Escolhendo duas (Ctrl + clique), o **Comparar** abre o Antes e depois entre
+  FPS ajudou de verdade. No Raio-X dá para anotar a partida ("troquei o mouse"), e a anotação aparece na lista, no
+  Antes e depois e na planilha. Escolhendo duas (Ctrl + clique), o **Comparar** abre o Antes e depois entre
   elas, de qualquer data e até de jogos diferentes. O botão acima da lista mostra só um jogo, com um gráfico do FPS dele partida a
   partida, e **Exportar planilha** salva as partidas da lista numa planilha (CSV) para abrir no Excel ou no Google Planilhas. Dá para desligar e apagar em Ajustes → Privacidade e na própria lista.
 - **Caça-travadinhas** (no Raio-X da partida; Ajustes → Geral → Permitir): mede cada quadro que o jogo entrega para a

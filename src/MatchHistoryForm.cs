@@ -384,10 +384,14 @@ namespace MouseModes
             base.Dispose(disposing);
         }
 
-        /// <summary>"16/11 21:40 · cs2 · 47 min" e, na etiqueta, o FPS médio (ou nada, sem quadros).</summary>
+        /// <summary>
+        /// "16/11 21:40 · cs2 · 47 min" e, com anotação, ela no fim entre aspas (cortada com reticências se não couber);
+        /// na etiqueta, o FPS médio (ou nada, sem quadros).
+        /// </summary>
         internal static string ItemText(MatchRecord r)
         {
-            return r.When() + "  ·  " + r.Game + "  ·  " + MatchReport.FormatDuration(TimeSpan.FromSeconds(r.DurationSeconds));
+            string text = r.When() + "  ·  " + r.Game + "  ·  " + MatchReport.FormatDuration(TimeSpan.FromSeconds(r.DurationSeconds));
+            return string.IsNullOrEmpty(r.Note) ? text : text + "  ·  “" + r.Note + "”";
         }
 
         internal static string ItemTag(MatchRecord r)
@@ -451,6 +455,7 @@ namespace MouseModes
             if (!Pair(SelectedRecords(), all, out record, out other)) return;
             if (reportForm != null && !reportForm.IsDisposed) reportForm.Close();
             reportForm = new MatchReportForm(record.ToReport(), cfg, changed, record, other);
+            reportForm.NoteSaved += () => list.Invalidate(); // a anotação nova aparece na linha da partida
             reportForm.Show(this);
             reportForm.Activate();
         }
