@@ -5,6 +5,20 @@
 Cada versão tem uma seção `## X.Y.Z`, aqui e no `CHANGELOG.en.md`. A Release do GitHub usa a seção da própria versão
 dos dois arquivos como texto, primeiro em português e depois em inglês.
 
+## Próxima versão
+
+### Novidades
+
+- **Checagem antes de jogar:** a linha do monitor na tela inicial agora resume o que pode atrapalhar o jogo: monitor
+  abaixo da taxa máxima, notebook na bateria ou programa pesando no processador. Com tudo em ordem, diz "Pronto para
+  jogar"; Wi-Fi e driver de vídeo com mais de 12 meses aparecem só como dica. **Ver** abre os detalhes, com o que fazer
+  em cada um, e **Verificar de novo** lê tudo outra vez. Se o único problema for o monitor, o botão que ajusta a taxa
+  com um clique continua ali. O app só lê o Windows, não envia nada, e não mede os programas com um jogo aberto.
+
+### Correções
+
+- **Diagnóstico:** em "Windows para jogos", um conselho comprido não passa mais por baixo da etiqueta de estado.
+
 ## 1.31.0
 
 ### Novidades

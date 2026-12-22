@@ -4,6 +4,21 @@
 
 Each version has a `## X.Y.Z` section, the same as in `CHANGELOG.md`. The GitHub Release shows both, Portuguese first.
 
+## Next version
+
+### New
+
+- **Check before you play:** the monitor row on the main screen now sums up what can get in the way: a monitor below its
+  max refresh rate, a laptop on battery or a program weighing on the CPU. With everything fine it says "Ready to play";
+  Wi-Fi and a graphics driver older than 12 months show only as tips. **View** opens the details, with what to do for
+  each, and **Check again** reads everything once more. If the monitor is the only problem, the button that fixes its
+  rate with one click is still there. The app only reads Windows, sends nothing, and does not measure programs while a
+  game is open.
+
+### Fixes
+
+- **Diagnostics:** in "Windows for games", a long piece of advice no longer runs under the state label.
+
 ## 1.31.0
 
 ### New

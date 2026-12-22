@@ -124,6 +124,10 @@ Everything goes back to normal when you leave Performance, quit the app or shut 
 - **Switch by command**: `MouseModes.exe --performance`, `--daily` or `--toggle` switches the mode of the running
   app, like the hotkey. Use it for a Stream Deck button, a desktop shortcut or Task Scheduler. If the app is not
   running, it opens in the tray already in that mode.
+- **Check before you play** (main screen): "Ready to play" or what can get in the way now: a monitor below its max, a
+  laptop on battery or a program weighing on the CPU. Wi-Fi and a graphics driver older than 12 months are only tips.
+  **View** shows each item and what to do. It only reads Windows, sends nothing, and does not measure programs while a
+  game is open.
 - **Monitor refresh rate**: warns if a monitor is below its maximum (e.g. 60 Hz on a 144 Hz one) and fixes it in
   one click.
 - **Polling rate meter** and **double-click test** (worn switch), reading the mouse through Raw Input (tray icon → Mouse tools).

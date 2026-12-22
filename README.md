@@ -114,6 +114,10 @@ Tudo volta ao normal ao sair do Performance, ao fechar o app ou ao desligar o PC
 - **Troca por comando**: `MouseModes.exe --performance`, `--daily` ou `--toggle` troca o modo do app aberto, como o
   atalho. Serve para um botão do Stream Deck, um atalho na área de trabalho ou o Agendador de Tarefas. Se o app não
   estiver aberto, ele abre na bandeja já no modo pedido.
+- **Checagem antes de jogar** (tela inicial): "Pronto para jogar" ou o que pode atrapalhar agora: monitor abaixo do
+  máximo, notebook na bateria ou programa pesando no processador. Wi-Fi e driver de vídeo com mais de 12 meses entram
+  só como dica. **Ver** mostra cada item e o que fazer. Só lê o Windows, não envia nada, e não mede os programas com um
+  jogo aberto.
 - **Taxa do monitor**: avisa se algum monitor está abaixo do máximo (ex.: 60 Hz num de 144 Hz) e ajusta com um clique.
 - **Medidor de polling rate** e **teste de clique duplo** (switch gasto), lendo o mouse via Raw Input (ícone da bandeja → Ferramentas do mouse).
 - **Teste de mira e DPI** (tela inicial ou ícone da bandeja → Ferramentas do mouse): 20 s de alvos. O app mede se você passa do alvo, se

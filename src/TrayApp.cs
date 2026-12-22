@@ -65,6 +65,7 @@ namespace MouseModes
         private MatchSettings matchSettings; // os ajustes do começo da partida em andamento
         private MatchHistoryForm historyForm;
         private DiagnosticsForm diagForm;
+        private ReadinessForm readyForm;
         private IntPtr iconHandle = IntPtr.Zero;
         private string currentGame;
         private bool gameWasRunning;
@@ -143,6 +144,7 @@ namespace MouseModes
             mainForm.QuitRequested += Quit;
             mainForm.HiddenToTray += OnHiddenToTray;
             mainForm.MonitorFixRequested += FixMonitors;
+            mainForm.ReadinessRequested += OpenReadiness;
             mainForm.ShowAuto(cfg.AutoSwitch);
             IntPtr forceHandle = mainForm.Handle; // garante o handle para BeginInvoke
 
@@ -230,7 +232,12 @@ namespace MouseModes
             modes.Start();
 
             gameTimer = new Timer { Interval = 3000 };
-            gameTimer.Tick += (s, e) => CheckGames();
+            gameTimer.Tick += (s, e) =>
+            {
+                CheckGames();
+                // Com a janela aberta, a checagem se renova sozinha (tirou da tomada, abriu um programa pesado).
+                if (mainForm.Visible && currentGame == null && DateTime.UtcNow - readinessAt > ReadinessMaxAge) RefreshReadiness(null);
+            };
             gameTimer.Start();
 
             // Versão nova: confere de hora em hora se já passou um dia da última consulta. A primeira espera 1 min,
@@ -313,6 +320,7 @@ namespace MouseModes
         {
             if (mainForm.IsDisposed) return;
             RefreshMonitors();
+            RefreshReadiness(null);
             mainForm.ShowAndFocus();
             // Instalação nova: a primeira vez que a janela aparece (aberta com o Windows, só quando a pessoa abrir), o
             // assistente abre por cima dela, uma vez. Com os Ajustes abertos espera: um Salvar deles depois do
@@ -991,8 +999,84 @@ namespace MouseModes
         private void RefreshMonitors()
         {
             monitors = cfg.MonitorCheck ? Displays.Scan() : new List<MonitorStatus>();
-            if (cfg.MonitorCheck) mainForm.ShowMonitors(monitors);
-            else mainForm.HideMonitors();
+            ShowReadiness();
+        }
+
+        // ---------------- Checagem antes de jogar ----------------
+
+        private static readonly TimeSpan ReadinessMaxAge = TimeSpan.FromSeconds(60);
+        private ReadinessFacts readiness;      // a última leitura (sem os monitores, que ficam em monitors); null = nenhuma ainda
+        private DateTime readinessAt;          // quando ela foi pedida
+        private bool readinessRunning;
+        private Action readinessDone;          // quem espera o fim da leitura em andamento
+
+        /// <summary>Os itens de agora: a última leitura com os monitores mais recentes.</summary>
+        private List<ReadinessItem> ReadinessItems()
+        {
+            readiness.Monitors = monitors;
+            return Readiness.Evaluate(readiness);
+        }
+
+        private void ShowReadiness()
+        {
+            if (readiness != null) mainForm.ShowReadiness(ReadinessItems(), monitors);
+        }
+
+        /// <summary>
+        /// Lê tudo numa thread de fundo (os programas são observados por 2 s, e nunca com um jogo da lista aberto) e
+        /// atualiza a tela inicial. done roda na thread da tela, depois.
+        /// </summary>
+        private void RefreshReadiness(Action done)
+        {
+            readinessDone += done;
+            if (readinessRunning) return; // a leitura em andamento serve
+            readinessRunning = true;
+            readinessAt = DateTime.UtcNow;
+            var games = new List<string>(cfg.Games);
+            bool watchPrograms = currentGame == null;
+            System.Threading.ThreadPool.QueueUserWorkItem(state =>
+            {
+                ReadinessFacts facts = Readiness.Read(games, watchPrograms);
+                PostToUi(() =>
+                {
+                    readinessRunning = false;
+                    readiness = facts;
+                    ShowReadiness();
+                    Action waiting = readinessDone;
+                    readinessDone = null;
+                    if (waiting != null) waiting();
+                });
+            });
+        }
+
+        private void OpenReadiness()
+        {
+            if (Open(readyForm)) { readyForm.Activate(); return; }
+            if (readiness == null) return; // o botão só aparece depois da primeira leitura
+            ShowReadinessForm(null);
+        }
+
+        /// <param name="old">A janela que pediu para verificar de novo: a nova abre no lugar dela.</param>
+        private void ShowReadinessForm(ReadinessForm old)
+        {
+            var form = new ReadinessForm(ReadinessItems());
+            if (old != null)
+            {
+                form.StartPosition = FormStartPosition.Manual;
+                form.Location = old.Location;
+            }
+            // Fechou enquanto verificava: não abre outra.
+            Action reopen = () => { if (Open(form)) ShowReadinessForm(form); };
+            form.Recheck += () => RefreshReadiness(reopen);
+            form.FixMonitors += () =>
+            {
+                FixMonitors();
+                reopen();
+            };
+            readyForm = form;
+            form.Show();
+            form.Activate();
+            if (old != null) old.Close();
         }
 
         private void FixMonitors()
@@ -1553,7 +1637,7 @@ namespace MouseModes
             SaveConfig();
             hotkey.Dispose();
             xrayHotkey.Dispose();
-            foreach (Form f in new Form[] { setupForm, settingsForm, pollingForm, clickForm, aimForm, sensForm, dpiForm, reportForm, diagForm })
+            foreach (Form f in new Form[] { setupForm, settingsForm, pollingForm, clickForm, aimForm, sensForm, dpiForm, reportForm, diagForm, readyForm })
             {
                 if (f != null && !f.IsDisposed) f.Close();
             }

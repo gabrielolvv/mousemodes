@@ -284,6 +284,15 @@ namespace MouseModes
         }
     }
 
+    /// <summary>Por onde o PC chega ao roteador de casa.</summary>
+    internal sealed class HomeRoute
+    {
+        public IPAddress Gateway;
+        public bool Wifi;
+        /// <summary>A internet sai por outra placa (VPN ou túnel).</summary>
+        public bool Vpn;
+    }
+
     /// <summary>
     /// Mede a rede durante a partida: a cada segundo, um ping ao roteador e um ao 1.1.1.1 (Cloudflare), numa thread
     /// própria. Só ICMP de 32 bytes, sem dado nenhum do PC, sem administrador.
@@ -359,48 +368,61 @@ namespace MouseModes
             }
         }
 
-        /// <summary>
-        /// O roteador de casa e se ele é alcançado pelo Wi-Fi. É o da placa por onde o Windows sai para a internet;
-        /// com uma VPN ligada, essa placa não tem roteador, e vale a placa de verdade (Wi-Fi ou cabo) que tem um.
-        /// </summary>
         private void Discover()
         {
             try
             {
-                uint best;
-                bool known = GetBestInterface(BitConverter.ToUInt32(InternetHost.GetAddressBytes(), 0), out best) == 0;
-                NetworkInterface chosen = null;
-                IPAddress chosenGateway = null;
-                int chosenIndex = -1;
-                foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
-                {
-                    if (nic.OperationalStatus != OperationalStatus.Up) continue;
-                    if (nic.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 &&
-                        nic.NetworkInterfaceType != NetworkInterfaceType.Ethernet &&
-                        nic.NetworkInterfaceType != NetworkInterfaceType.GigabitEthernet) continue;
-                    IPInterfaceProperties props = nic.GetIPProperties();
-                    IPv4InterfaceProperties v4 = props.GetIPv4Properties();
-                    IPAddress g = Gateway(props);
-                    if (v4 == null || g == null) continue;
-                    // A placa da internet vence; se ela não tem roteador (VPN), fica a primeira de verdade que tem.
-                    if (chosen == null || (known && v4.Index == best))
-                    {
-                        chosen = nic;
-                        chosenGateway = g;
-                        chosenIndex = v4.Index;
-                    }
-                }
+                HomeRoute route = FindRoute();
                 // Nenhuma placa com roteador agora (Wi-Fi caiu): fica o que já era conhecido, e os pings perdidos ao
                 // roteador mostram que o problema é local.
-                if (chosen == null) return;
-                gateway = chosenGateway;
-                wifi = chosen.NetworkInterfaceType == NetworkInterfaceType.Wireless80211;
-                vpn = known && chosenIndex != best;
+                if (route == null) return;
+                gateway = route.Gateway;
+                wifi = route.Wifi;
+                vpn = route.Vpn;
             }
             catch
             {
                 // Sem informação da placa: mede só a internet.
             }
+        }
+
+        /// <summary>
+        /// O roteador de casa e se ele é alcançado pelo Wi-Fi. É o da placa por onde o Windows sai para a internet;
+        /// com uma VPN ligada, essa placa não tem roteador, e vale a placa de verdade (Wi-Fi ou cabo) que tem um.
+        /// null sem nenhuma placa com roteador. Só pergunta ao Windows: não manda nada pela rede.
+        /// </summary>
+        internal static HomeRoute FindRoute()
+        {
+            uint best;
+            bool known = GetBestInterface(BitConverter.ToUInt32(InternetHost.GetAddressBytes(), 0), out best) == 0;
+            NetworkInterface chosen = null;
+            IPAddress chosenGateway = null;
+            int chosenIndex = -1;
+            foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != OperationalStatus.Up) continue;
+                if (nic.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 &&
+                    nic.NetworkInterfaceType != NetworkInterfaceType.Ethernet &&
+                    nic.NetworkInterfaceType != NetworkInterfaceType.GigabitEthernet) continue;
+                IPInterfaceProperties props = nic.GetIPProperties();
+                IPv4InterfaceProperties v4 = props.GetIPv4Properties();
+                IPAddress g = Gateway(props);
+                if (v4 == null || g == null) continue;
+                // A placa da internet vence; se ela não tem roteador (VPN), fica a primeira de verdade que tem.
+                if (chosen == null || (known && v4.Index == best))
+                {
+                    chosen = nic;
+                    chosenGateway = g;
+                    chosenIndex = v4.Index;
+                }
+            }
+            if (chosen == null) return null;
+            return new HomeRoute
+            {
+                Gateway = chosenGateway,
+                Wifi = chosen.NetworkInterfaceType == NetworkInterfaceType.Wireless80211,
+                Vpn = known && chosenIndex != best
+            };
         }
 
         private static IPAddress Gateway(IPInterfaceProperties props)
